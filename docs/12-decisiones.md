@@ -1,0 +1,60 @@
+# 12 · Decisiones
+
+Registro de decisiones de arquitectura y alcance (estilo ADR). Agrega las nuevas al final con fecha y motivo.
+Para cambiar una decisión, no la borres: agrega una nueva que la reemplace.
+
+## Tomadas
+
+| # | Fecha | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|---|
+| D-01 | 29 nov 2026 | **Backend Java + Spring Boot** | Experiencia del equipo; sistema transaccional con dinero e inventario | Node.js |
+| D-02 | 29 nov 2026 | **Frontend React + TypeScript + Vite como PWA** | Pedido del equipo; la PWA habilita modo sin internet y app de choferes sin tienda | App nativa |
+| D-03 | 29 nov 2026 | **PostgreSQL** | Transaccional, gratis, `pg_trgm` para búsqueda difusa, vistas materializadas; Odoo también usa Postgres | MySQL |
+| D-04 | 29 nov 2026 | **Monolito modular con Spring Modulith** + eventos con outbox | Dos personas no pueden operar microservicios; los módulos se separan después si hace falta | Microservicios, K8s, CQRS, event sourcing |
+| D-05 | 29 nov 2026 | **AWS `us-west-2` (Oregón)**: EC2 + RDS + S3 + CloudFront | Más barata que `mx-central-1`; latencia aceptable; declarado en el contrato de encargo | Servidor en tienda, `mx-central-1` |
+| D-06 | 29 nov 2026 | **GitHub + GitHub Actions**, monorepo | Estándar, gratis a este tamaño, facilita el escrow | GitLab |
+| D-07 | 29 nov 2026 | **Facturación básica (PUE en caja + factura global) en la Fase 1** | Con POS en Cobalion y facturación en Odoo habría que recapturar cada venta | Dejarla en Fase 2 |
+| D-08 | 29 nov 2026 | **Modo contingencia en la Fase 1.1 (mayo)**; router 4G + procedimiento manual en el go-live | Que la Fase 1 quepa en las horas | Contingencia en Fase 1 |
+| D-09 | 29 nov 2026 | **No construir contabilidad**: CFDI vía PAC + exportación al contador | Riesgo fiscal y meses de trabajo sin valor nuevo | Módulo contable |
+| D-10 | 29 nov 2026 | **Folios** por sucursal + tipo con `UPDATE ... RETURNING` en la misma transacción + `UNIQUE` | Elimina duplicados entre terminales sin huecos | Secuencias, folio en cliente |
+| D-11 | 29 nov 2026 | **Sesión en cookie HttpOnly + CSRF**, no JWT | Más simple y seguro en una SPA del mismo origen | JWT en localStorage |
+| D-12 | 29 nov 2026 | **IDs UUIDv7 generados en la aplicación** | Ordenables por tiempo, generables sin servidor (modo sin internet) | Secuencias, UUIDv4 |
+| D-13 | 30 nov 2026 | **Spring Boot 4.2 + Java 25 + Maven** (versiones estables vigentes al arrancar) | El plan pedía la última LTS y la versión estable vigente | Java 21, Gradle |
+| D-14 | 30 nov 2026 | **Postgres 17** local y en RDS | Versión estable con soporte amplio en RDS | 18 (muy reciente al arrancar) |
+| D-15 | 30 nov 2026 | **Outbox de Modulith con JDBC** (no JPA) | Trae su propio esquema; no choca con `ddl-auto=validate` | Starter JPA |
+| D-16 | 30 nov 2026 | **Permisos finos en enum + roles en BD**; el código revisa permisos, nunca roles | Roles configurables desde el admin sin programar | Roles fijos en código |
+| D-17 | 30 nov 2026 | Acciones que requieren PIN del gerente **no se asignan a ningún rol** | Se autorizan en el momento y quedan en bitácora | Permiso permanente |
+| D-18 | 30 nov 2026 | **Bitácora inmutable** con trigger en BD y transacción propia | Que el registro sobreviva aunque la operación falle y nadie lo pueda alterar | Solo logs |
+| D-19 | 30 nov 2026 | Repo **`fapa03/arabesApp`**; el código interno conserva el nombre `pos` | Decisión del equipo; renombrar después cuesta poco en el repo y mucho en el código | `cobalion-erp` |
+| D-20 | 30 nov 2026 | **Claude Code maneja git del día a día** (ramas, commits, push, PRs) pero **no hace merge** | Mantener la revisión cruzada humana | — |
+| D-21 | 30 nov 2026 | Documentación técnica en `docs/` dentro del repo; lo comercial queda fuera | Retomar en cualquier máquina; el repo puede ir a escrow | Solo en el vault |
+
+## Pendientes
+
+### Técnicas (bloquean algo del código)
+| Pendiente | Bloquea | Recomendación |
+|---|---|---|
+| ¿Experiencia con AWS o arrancar con **Lightsail**? | Infra de staging/producción | Lightsail si nadie tiene experiencia con AWS |
+| ¿Las **compras simples** (OC + recepción) van en la Fase 1? | S5 | Sí: si no, el inventario vive en dos sistemas |
+| ¿Mover a Docker de WSL en lugar de Docker Desktop? | Nada (comodidad) | Solo si Docker Desktop estorba |
+| Formato de dinero en JSON (string vs número) | S1 | String con 2 decimales para evitar redondeos en JS |
+| ¿Renombrar el código interno de `pos` a otro nombre? | Nada | Si se hace, que sea antes de S1 |
+
+### De negocio (se deciden en el vault, impactan el alcance)
+- Opción de precio de la Fase 1 y si la Fase 1.1 se cobra aparte.
+- Horas reales por semana de cada socio entre enero y abril (afecta el calendario).
+
+### Preguntas para el kick off / Fase 0 que afectan el código
+- [ ] ¿Quién hace hoy la **factura global** y cada cuánto?
+- [ ] ¿Truper factura con el **código de producto** en el XML? Pedir un XML de ejemplo.
+- [ ] ¿Cuántos productos tienen **clave SAT** en Odoo?
+- [ ] ¿Usan el **CRM** de Odoo? ¿Para qué?
+- [ ] ¿Hacen **cotizaciones** a contratistas? ¿Cómo hoy?
+- [ ] ¿Los choferes **cobran contra entrega**?
+- [ ] ¿Qué tan seguido se cae el internet? ¿Hay buena señal 4G/5G?
+- [ ] Hardware por puesto: PC, ¿segundo monitor?, escáner, impresora de tickets (modelo), cajón.
+- [ ] ¿Permiten vender con **existencia negativa**?
+- [ ] ¿Venden por **unidades distintas**? Lista de casos.
+- [ ] ¿Cuántos tickets por día y ticket promedio? ¿Cuántos SKUs?
+- [ ] ¿Las compras a Truper llegan con orden de compra?
+- [ ] ¿Cómo timbran hoy y con qué PAC?
