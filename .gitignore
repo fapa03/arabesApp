@@ -1,0 +1,15 @@
+# Sistema / IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+
+# Secretos locales
+.env
+.env.*
+!.env.example
+
+# Salidas de build
+build/
+target/
