@@ -1,7 +1,9 @@
 # Arabes POS — Cobalion
 
 POS/ERP para Arabes Ferretería. Monolito modular (Spring Boot) + React PWA + PostgreSQL.
-Plan completo: `Plan de aplicacion - Cobalion x Arabes.md` (vault ProyectoArabes).
+
+**Documentación completa en [`docs/`](docs/README.md)** — empieza por [Estado actual](docs/01-estado-actual.md)
+y, en una máquina nueva, por [Entorno de desarrollo](docs/09-entorno-de-desarrollo.md).
 
 ## Estructura
 
