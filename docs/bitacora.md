@@ -28,7 +28,11 @@ Una entrada por sesión de trabajo, **la más reciente arriba**. Formato:
   se borró `build/` (salida de Maven que había caído ahí).
 - El sistema cerró el `npm run dev` por poca memoria (no fue el proyecto).
 
-**Quedó pendiente:** revisión de ADR-028 por Jesús; V5–V7 e importador.
+- Después del PR #4: Antonio lidera (D-30); **ADR-028 aceptada** con dos ajustes: "FACTURADO" = etiqueta con regla +%
+  al facturar y mayoreo configurable por producto (cantidad mínima). El CSV del export se borró: hay que reexportar
+  para el importador.
+
+**Quedó pendiente:** V5–V7 e importador. La sesión continúa en la extensión de VS Code.
 
 **Siguiente sesión:** V5 (códigos con tipo, unidades nuevas, presentaciones).
 

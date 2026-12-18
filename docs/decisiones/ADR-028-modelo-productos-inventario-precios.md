@@ -1,6 +1,6 @@
 ---
 tipo: adr
-estado: propuesta
+estado: aceptada
 modulo: catalogo
 fecha: 2026-12-18
 reemplaza:
@@ -9,8 +9,8 @@ reemplazada_por:
 
 # ADR-028 · Modelo de productos, presentaciones, precios e inventario
 
-> **Estado: propuesta.** Antonio la aprobó en lo general el 18 dic 2026; falta la revisión de Jesús antes de marcarla
-> como aceptada.
+> **Estado: aceptada** el 18 dic 2026 por Antonio (líder del proyecto). Ajustes del mismo día: "Facturado" como regla
+> por etiqueta con porcentaje y mayoreo configurable por producto (puntos 4 y 5).
 
 ## Contexto
 
@@ -40,8 +40,8 @@ erDiagram
   PRODUCTO }o--|| UNIDAD_MEDIDA : "unidad base (inventario)"
   PRODUCTO ||--o{ PRESENTACION : "caja de 100 = factor 100"
   PRESENTACION }o--|| UNIDAD_MEDIDA : ""
-  PRODUCTO ||--o{ PRECIO : ""
-  LISTA_PRECIOS ||--o{ PRECIO : "Público / Mayoreo / Facturado"
+  PRODUCTO }o--o{ ETIQUETA : "p. ej. Sobreprecio al facturar"
+  ETIQUETA ||--o| REGLA_PRECIO : "+% al facturar"
   PRODUCTO ||--o{ PRODUCTO_PROVEEDOR : "costo y código del proveedor"
   PRODUCTO }o--o| CATEGORIA : "qué es"
   PRODUCTO }o--o| MARCA : "quién lo fabrica"
@@ -57,10 +57,20 @@ erDiagram
    `producto_codigo_barras`.
 3. **Unidad base + presentaciones**: el inventario se lleva en la unidad base (pieza, metro, kg, m³). Una presentación
    (caja de 100 m) tiene factor, código de barras y precio propios; vender 1 caja descuenta 100 m.
-4. **Listas de precios**: `Público` (el actual precio de menudeo), `Mayoreo` (desde una cantidad mínima) y `Facturado`.
-   Precio fijo por producto o regla por porcentaje sobre la lista Público por categoría. Todos los precios con IVA (D-23).
-5. **"FACTURADO" deja de ser producto**: la nota se marca **"Requiere factura"** y se recalcula con la lista
-   `Facturado`. Un solo producto, un solo inventario. Los pares "X" / "X FACTURADO" de Odoo se funden al importar.
+4. **Precios**: todos con IVA (D-23).
+   - **Público**: el precio base de cada producto (hoy `precio_menudeo`).
+   - **Mayoreo, configurable por producto**: el Gerente marca un producto como "de mayoreo" y captura **a partir de
+     cuántas unidades** aplica y el **precio de mayoreo**. En la nota, si la cantidad de la línea llega al mínimo, se usa
+     ese precio. Sin configuración no hay mayoreo. (No se sabe aún cómo lo decide hoy el cliente: por eso es
+     parametrizable.)
+   - Las presentaciones pueden tener precio propio.
+5. **"FACTURADO" deja de ser producto: es una regla por etiqueta.** Los productos llevan **etiquetas** (p. ej.
+   *"Sobreprecio al facturar"*) y cada etiqueta puede tener una **regla de precio: +N % sobre el precio Público**. Si la
+   nota se marca **"Requiere factura"**, las líneas cuyos productos tengan una etiqueta con regla se recalculan con ese
+   porcentaje. Un solo producto, un solo inventario. Las etiquetas y sus porcentajes los configura el Gerente.
+   Al importar, los pares "X" / "X FACTURADO" se funden: "X" recibe la etiqueta y el importador **mide** la diferencia
+   real de cada par para proponer el porcentaje (si varía mucho, se revisa; un precio fijo por producto se puede agregar
+   después sin rehacer nada).
 6. **Proveedor, categoría y marca separados**. `producto_proveedor` (proveedor, su código, último costo, UdM de compra)
    se adelanta a la importación para fundir los duplicados por proveedor; las órdenes de compra siguen en S5.
 7. **Inventario (S2)**: ubicaciones jerárquicas `Sucursal > Almacén > Zona > Ubicación`, movimientos inmutables + saldo,
@@ -73,7 +83,9 @@ erDiagram
 | Copiar la estructura de Odoo | Hereda los parches (proveedor en la categoría, duplicados, FACTURADO) y su complejidad de configuración |
 | Copiar Shopify | No maneja unidades ni conversiones, ni ubicaciones jerárquicas, ni costeo |
 | Mantener "FACTURADO" como producto aparte | Inventario partido en dos, riesgo de escoger el producto equivocado, el doble de altas |
-| Columnas fijas `precio_menudeo` / `precio_mayoreo` para siempre | No da para "Facturado", convenios por cliente (Fase 2) ni precios por presentación |
+| Listas de precios completas (estilo Odoo) desde ya | Más de lo necesario hoy; etiquetas + reglas resuelven "Facturado" y los convenios por cliente (Fase 2) se agregan como otra regla |
+| "Facturado" con precio fijo capturado por producto | No se sabe si la diferencia es constante; el porcentaje por etiqueta es más fácil de mantener y se puede cambiar después |
+| Mayoreo con una cantidad mínima global | Una ferretería vende cosas muy distintas (tornillos vs. cemento); cada producto necesita su propio mínimo |
 | Tabla de variantes obligatoria desde ya | El POS vende SKUs; obligar a capturar padre + variante complica el alta sin beneficio hoy |
 
 ## Consecuencias
@@ -81,11 +93,12 @@ erDiagram
 - Migraciones nuevas (V4 ya está en `main` y no se edita):
   - **V5**: `producto_codigo` con tipo (migra los códigos de barras actuales), unidades Par / Bolsa / Servicio,
     `presentacion`.
-  - **V6**: `lista_precios` + `precio`; `precio_menudeo/mayoreo` pasan a ser la lista Público/Mayoreo (se borran
-    después, compatible hacia atrás).
+  - **V6**: precios: `mayoreo_desde` (cantidad mínima) por producto; `etiqueta`, `producto_etiqueta` y
+    `regla_precio` (+% al facturar). `precio_menudeo` queda como precio Público.
   - **V7**: `proveedor` + `producto_proveedor`.
 - El API y las pantallas del catálogo cambian para capturar códigos por tipo, presentaciones y precios por lista.
-- El POS (S3) necesita el interruptor "Requiere factura" y elegir la lista de precios por nota.
+- El POS (S3) necesita el interruptor "Requiere factura" en la nota y aplicar mayoreo por cantidad al agregar líneas.
+- Permisos: configurar mayoreo, etiquetas y reglas de precio requiere `CATALOGO_ADMINISTRAR` (lo tienen Gerente y Admin).
 - Hay que confirmar con el contador de Arabes la política de precio al facturar: en el sistema nuevo las ventas sin
   factura también se timbran en la factura global (D-07).
 - El importador de Odoo depende de V5–V7.

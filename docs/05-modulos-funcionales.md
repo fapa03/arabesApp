@@ -122,10 +122,13 @@ por convenio y total. Sin venta: promociones o logo. Ventana aparte en pantalla 
   - *Proveedor*: el código con el que factura el proveedor (para leer su XML en S5).
 - **Unidad base + presentaciones**: el inventario se cuenta en la unidad base; una presentación (caja de 100 m) tiene
   factor, código y precio propios.
-- **Listas de precios** con IVA: *Público*, *Mayoreo* (desde cierta cantidad) y *Facturado*.
+- **Precios** con IVA: *Público* (precio base) y **mayoreo configurable por producto**: el Gerente marca el producto
+  como de mayoreo y captura **a partir de cuántas unidades** aplica y el precio. En la nota, si la cantidad de la línea
+  llega al mínimo, se usa el precio de mayoreo.
 - **Regla "Facturado"**: hoy en Odoo hay productos duplicados con la etiqueta "FACTURADO" y precio más alto, y el
-  vendedor escoge uno u otro según si el cliente pide factura. En el sistema nuevo **es un solo producto**: la nota se
-  marca *"Requiere factura"* y se recalcula con la lista Facturado.
+  vendedor escoge uno u otro según si el cliente pide factura. En el sistema nuevo **es un solo producto con una
+  etiqueta** (p. ej. *"Sobreprecio al facturar"*) que tiene una regla **+N %**. Si la nota se marca *"Requiere
+  factura"*, esas líneas suben ese porcentaje. El Gerente configura etiquetas y porcentajes.
 - **Proveedor, categoría y marca son cosas distintas**: un producto puede tener varios proveedores, cada uno con su
   costo y su código.
 - **Clave SAT de producto y de unidad** desde la Fase 1 (obligatorias para facturar).
