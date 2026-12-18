@@ -4,7 +4,6 @@ kanban-plugin: board
 
 ## Por hacer
 
-- [ ] **S1** V7: proveedores por producto
 - [ ] **S1** Importador de Odoo (`migracion/`): corrida de prueba con reporte, luego carga local
 - [ ] **S1** Imágenes de producto
 - [ ] **S1** TanStack Table en el catálogo
@@ -36,7 +35,8 @@ kanban-plugin: board
 - [x] `docs/` como bóveda de Obsidian, inbox y ADRs en archivo
 - [x] ADR-028 aceptada (Facturado = etiqueta +%, mayoreo por producto)
 - [x] **S1** V5: códigos con tipo, unidades Par/Bolsa/Hora/Servicio, presentaciones
-- [x] **S1** V6: mayoreo por producto (cantidad mínima) + etiquetas con regla +% al facturar
+- [x] **S1** V6: mayoreo por producto (cantidad mínima) + etiquetas con regla +% al facturar (PR #7)
+- [x] **S1** V7: proveedores por producto (código, unidad de compra y último costo)
 
 %% kanban:settings
 ```

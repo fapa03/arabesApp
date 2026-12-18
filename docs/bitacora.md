@@ -11,6 +11,23 @@ Una entrada por sesión de trabajo, **la más reciente arriba**. Formato:
 
 ---
 
+## 2026-12-18 (noche, 2) · laptop de trabajo · Antonio + Claude Code
+
+**Hecho:**
+- Merge del PR #7 (V6). CI de `main` en verde; la corrida anterior (merge del #6) había fallado por red al bajar el repo.
+- **V7 de la ADR-028** en `feat/catalogo-v7`: proveedores (`/api/proveedores`, `/admin/proveedores`) y, en cada producto, su
+  código, unidad de compra, contenido y último costo. Reglas en D-33.
+- El API cambió: los códigos ya no tienen tipo `PROVEEDOR`; hay `proveedores` en el producto.
+- Altas, cambios y bajas de proveedores quedan en la bitácora de auditoría.
+- Probado en Edge contra el backend en `dev`. En la base local quedaron "Proveedor de prueba A" y "Proveedor de prueba B"; el
+  A está puesto al "Cable THW calibre 10 negro".
+
+**Quedó pendiente:** merge del PR de V7.
+
+**Siguiente sesión:** importador de Odoo. Necesita que Antonio vuelva a exportar los productos.
+
+---
+
 ## 2026-12-18 (noche) · laptop de trabajo · Antonio + Claude Code
 
 **Hecho:**

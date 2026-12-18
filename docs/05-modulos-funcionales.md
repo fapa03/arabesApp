@@ -115,11 +115,11 @@ por convenio y total. Sin venta: promociones o logo. Ventana aparte en pantalla 
 
 ### Catálogo: códigos, unidades y precios (S1) · ver [ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md)
 - **SKU interno** estable (`FER-000123`).
-- **Códigos con tipo**, todos buscables por coincidencia exacta como el escáner:
+- **Códigos**, todos buscables por coincidencia exacta como el escáner:
   - *Barras*: varios por producto (fabricante, caja, interno impreso).
   - *Referencia*: la clave que trae la **etiqueta** del producto, p. ej. `P727 / 46050 / CAB-8N`. Los vendedores la
     usan para buscar; también se busca por cada una de sus partes.
-  - *Proveedor*: el código con el que factura el proveedor (para leer su XML en S5).
+  - *Del proveedor*: con el que factura cada proveedor (para leer su XML en S5). Se captura en el renglón del proveedor.
 - **Unidad base + presentaciones**: el inventario se cuenta en la unidad base; una presentación (caja de 100 m) tiene
   factor, código y precio propios.
 - **Precios** con IVA: *Público* (precio base) y **mayoreo configurable por producto**: el Gerente marca el producto
@@ -130,7 +130,7 @@ por convenio y total. Sin venta: promociones o logo. Ventana aparte en pantalla 
   etiqueta** (p. ej. *"Sobreprecio al facturar"*) que tiene una regla **+N %**. Si la nota se marca *"Requiere
   factura"*, esas líneas suben ese porcentaje. El Gerente configura etiquetas y porcentajes.
 - **Proveedor, categoría y marca son cosas distintas**: un producto puede tener varios proveedores, cada uno con su
-  costo y su código.
+  código, unidad de compra y último costo.
 - **Clave SAT de producto y de unidad** desde la Fase 1 (obligatorias para facturar).
 - Impresión de **etiquetas** de código y precio para anaquel.
 
