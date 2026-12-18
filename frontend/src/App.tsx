@@ -4,6 +4,7 @@ import { RequiereSesion } from './components/RequiereSesion'
 import { Login } from './pages/Login'
 import { AdminInicio } from './pages/admin/AdminInicio'
 import { Catalogo } from './pages/admin/Catalogo'
+import { Etiquetas } from './pages/admin/Etiquetas'
 import { Mostrador } from './pages/Mostrador'
 import { Caja, PantallaCliente } from './pages/Pantallas'
 
@@ -23,6 +24,7 @@ export default function App() {
       </Route>
       <Route element={<RequiereSesion permiso="CATALOGO_ADMINISTRAR" />}>
         <Route path="/admin/catalogo" element={<Catalogo />} />
+        <Route path="/admin/etiquetas" element={<Etiquetas />} />
       </Route>
       <Route element={<RequiereSesion permiso="NOTA_CREAR" />}>
         <Route path="/mostrador" element={<Mostrador />} />

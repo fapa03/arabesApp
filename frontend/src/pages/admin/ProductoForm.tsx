@@ -8,6 +8,7 @@ import {
   type ProductoDetalle,
   type TipoCodigo,
 } from '../../api/catalogo'
+import { useEtiquetas } from '../../api/etiquetas'
 import { aEditables, aRequest } from './presentaciones'
 import { PresentacionesEditor } from './PresentacionesEditor'
 
@@ -48,6 +49,7 @@ export function ProductoForm({
 }) {
   const { data: unidades = [] } = useUnidades()
   const { data: categorias = [] } = useCategorias()
+  const { data: etiquetas = [] } = useEtiquetas()
   const crearCategoria = useCrearCategoria()
   const guardar = useGuardarProducto()
 
@@ -60,6 +62,8 @@ export function ProductoForm({
   const [claveSat, setClaveSat] = useState(inicial?.claveSat ?? '')
   const [precioMenudeo, setPrecioMenudeo] = useState(inicial?.precioMenudeo ?? '')
   const [precioMayoreo, setPrecioMayoreo] = useState(inicial?.precioMayoreo ?? '')
+  const [mayoreoDesde, setMayoreoDesde] = useState(inicial?.mayoreoDesde ?? '')
+  const [etiquetaIds, setEtiquetaIds] = useState(inicial?.etiquetaIds ?? [])
   const [costo, setCosto] = useState(inicial?.costo ?? '')
   const codigosDe = (tipo: TipoCodigo) =>
     (inicial?.codigos ?? [])
@@ -75,6 +79,9 @@ export function ProductoForm({
 
   // Unidad por defecto: pieza.
   const unidadElegida = unidadId || unidades.find((u) => u.codigo === 'PZA')?.id || ''
+  const unidad = unidades.find((u) => u.id === unidadElegida)
+  // Una inactiva solo se muestra si el producto ya la tenía.
+  const etiquetasVisibles = etiquetas.filter((e) => e.activa || inicial?.etiquetaIds.includes(e.id))
 
   function enviar(e: FormEvent) {
     e.preventDefault()
@@ -92,6 +99,8 @@ export function ProductoForm({
         claveSat: vacioANulo(claveSat),
         precioMenudeo: precioMenudeo.trim(),
         precioMayoreo: vacioANulo(precioMayoreo),
+        mayoreoDesde: vacioANulo(mayoreoDesde),
+        etiquetaIds,
         costo: veCosto ? vacioANulo(costo) : undefined,
         codigos: [
           ...aCodigos('BARRAS', barras),
@@ -198,7 +207,7 @@ export function ProductoForm({
           {crearCategoria.error && <p className="mt-1 text-xs text-red-700">{crearCategoria.error.message}</p>}
         </Campo>
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <Campo etiqueta="Precio menudeo *" ayuda="Con IVA">
             <input
               className={entrada}
@@ -207,15 +216,6 @@ export function ProductoForm({
               inputMode="decimal"
               pattern="\d+(\.\d{1,2})?"
               required
-            />
-          </Campo>
-          <Campo etiqueta="Precio mayoreo" ayuda="Con IVA">
-            <input
-              className={entrada}
-              value={precioMayoreo}
-              onChange={(e) => setPrecioMayoreo(e.target.value)}
-              inputMode="decimal"
-              pattern="\d+(\.\d{1,2})?"
             />
           </Campo>
           {veCosto && (
@@ -231,11 +231,59 @@ export function ProductoForm({
           )}
         </div>
 
+        <div className="grid grid-cols-2 gap-3">
+          <Campo etiqueta="Precio mayoreo" ayuda="Con IVA. Vacío = sin mayoreo.">
+            <input
+              className={entrada}
+              value={precioMayoreo}
+              onChange={(e) => setPrecioMayoreo(e.target.value)}
+              inputMode="decimal"
+              pattern="\d+(\.\d{1,2})?"
+              required={mayoreoDesde.trim() !== ''}
+            />
+          </Campo>
+          <Campo etiqueta={`Mayoreo a partir de (${unidad?.codigo ?? 'unidades'})`} ayuda="Cantidad mínima en la nota.">
+            <input
+              className={entrada}
+              value={mayoreoDesde}
+              onChange={(e) => setMayoreoDesde(e.target.value)}
+              inputMode="decimal"
+              pattern={unidad?.permiteFraccion === false ? '\\d+' : '\\d+(\\.\\d{1,3})?'}
+              title={unidad?.permiteFraccion === false ? 'Número entero' : 'Hasta 3 decimales'}
+              required={precioMayoreo.trim() !== ''}
+            />
+          </Campo>
+        </div>
+
+        {etiquetasVisibles.length > 0 && (
+          <fieldset>
+            <legend className="mb-1 text-xs font-medium text-slate-600">Etiquetas</legend>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {etiquetasVisibles.map((e) => (
+                <label key={e.id} className="flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={etiquetaIds.includes(e.id)}
+                    onChange={(ev) =>
+                      setEtiquetaIds(
+                        ev.target.checked ? [...etiquetaIds, e.id] : etiquetaIds.filter((id) => id !== e.id),
+                      )
+                    }
+                  />
+                  {e.nombre}
+                  {e.porcentajeFactura && ` (+${e.porcentajeFactura} %)`}
+                  {!e.activa && ' (inactiva)'}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
         <PresentacionesEditor
           valor={presentaciones}
           onCambio={setPresentaciones}
           unidades={unidades}
-          unidadBase={unidades.find((u) => u.id === unidadElegida)}
+          unidadBase={unidad}
         />
 
         <div className="grid grid-cols-2 gap-3">

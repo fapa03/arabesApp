@@ -9,6 +9,8 @@ import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
@@ -63,6 +65,10 @@ public class Producto extends EntidadBase {
     @Column(name = "precio_mayoreo", precision = 14, scale = 2)
     private BigDecimal precioMayoreo;
 
+    /** Cantidad en unidad base desde la que aplica {@code precioMayoreo}; null = no hay mayoreo. */
+    @Column(name = "mayoreo_desde", precision = 14, scale = 3)
+    private BigDecimal mayoreoDesde;
+
     @Column(precision = 14, scale = 2)
     private BigDecimal costo;
 
@@ -86,6 +92,11 @@ public class Producto extends EntidadBase {
     @OrderBy("factor")
     private List<Presentacion> presentaciones = new ArrayList<>();
 
+    @ManyToMany
+    @JoinTable(name = "producto_etiqueta", joinColumns = @JoinColumn(name = "producto_id"),
+            inverseJoinColumns = @JoinColumn(name = "etiqueta_id"))
+    private Set<Etiqueta> etiquetas = new LinkedHashSet<>();
+
     protected Producto() {
     }
 
@@ -93,7 +104,7 @@ public class Producto extends EntidadBase {
         this.sku = Objects.requireNonNull(sku);
         describir(nombre, null, null, null);
         clasificar(unidad, claveSat);
-        cambiarPrecios(precioMenudeo, null);
+        cambiarPrecios(precioMenudeo, null, null);
     }
 
     public void describir(String nombre, String descripcion, String marca, Categoria categoria) {
@@ -109,9 +120,10 @@ public class Producto extends EntidadBase {
         this.claveSat = claveSat == null || claveSat.isBlank() ? "01010101" : claveSat.strip();
     }
 
-    public void cambiarPrecios(BigDecimal menudeo, BigDecimal mayoreo) {
+    public void cambiarPrecios(BigDecimal menudeo, BigDecimal mayoreo, BigDecimal mayoreoDesde) {
         this.precioMenudeo = monto(Objects.requireNonNull(menudeo));
         this.precioMayoreo = monto(mayoreo);
+        this.mayoreoDesde = mayoreoDesde == null ? null : mayoreoDesde.setScale(3, RoundingMode.UNNECESSARY);
     }
 
     public void cambiarCosto(BigDecimal costo) {
@@ -140,6 +152,11 @@ public class Producto extends EntidadBase {
         if (getVersion() != null) {
             marcarModificada();
         }
+    }
+
+    public void etiquetar(Collection<Etiqueta> nuevas) {
+        etiquetas.retainAll(nuevas);
+        etiquetas.addAll(nuevas);
     }
 
     public void activar(boolean activo) {
@@ -196,6 +213,14 @@ public class Producto extends EntidadBase {
 
     public BigDecimal getPrecioMayoreo() {
         return precioMayoreo;
+    }
+
+    public BigDecimal getMayoreoDesde() {
+        return mayoreoDesde;
+    }
+
+    public Set<Etiqueta> getEtiquetas() {
+        return Set.copyOf(etiquetas);
     }
 
     public BigDecimal getCosto() {

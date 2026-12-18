@@ -68,7 +68,7 @@ class CatalogoIntegrationTests {
     void altaGeneraSkuYElDineroViajaComoTexto() throws Exception {
         String json = crear("""
                 {"nombre":"Llave Stillson 14 pulgadas QWX","unidadId":"%s","precioMenudeo":"349.5",
-                 "precioMayoreo":320,"costo":"250.00","codigos":[{"tipo":"BARRAS","codigo":"7500000000017"}]}
+                 "precioMayoreo":320,"mayoreoDesde":6,"costo":"250.00","codigos":[{"tipo":"BARRAS","codigo":"7500000000017"}]}
                 """.formatted(PIEZA));
 
         assertThat((String) JsonPath.read(json, "$.sku")).matches("FER-\\d{6}");
@@ -346,5 +346,97 @@ class CatalogoIntegrationTests {
             List<String> claves = JsonPath.read(json, "$[?(@.codigo == '" + e.getKey() + "')].claveSat");
             assertThat(claves).containsExactly(e.getValue());
         }
+    }
+
+    private String crearEtiqueta(String nombre, String porcentaje) throws Exception {
+        return JsonPath.read(guardar(post("/api/etiquetas"), """
+                {"nombre":"%s","porcentajeFactura":%s}
+                """.formatted(nombre, porcentaje)).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+    }
+
+    @Test
+    void elMayoreoNecesitaPrecioYCantidadMinima() throws Exception {
+        String producto = """
+                {"nombre":"Mayoreo prueba WKJ","unidadId":"%s","precioMenudeo":"10"%s}
+                """;
+        for (String incompleto : List.of(",\"precioMayoreo\":\"8\"", ",\"mayoreoDesde\":12",
+                ",\"precioMayoreo\":\"8\",\"mayoreoDesde\":0", ",\"precioMayoreo\":\"8\",\"mayoreoDesde\":2.5")) {
+            guardar(post("/api/productos"), producto.formatted(PIEZA, incompleto)).andExpect(status().isBadRequest());
+        }
+        String json = crear(producto.formatted(PIEZA, ",\"precioMayoreo\":\"8\",\"mayoreoDesde\":12"));
+        assertThat((String) JsonPath.read(json, "$.mayoreoDesde")).isEqualTo("12");
+        buscar("mayoreo wkj").andExpect(jsonPath("$.elementos[0].mayoreoDesde").value("12"))
+                .andExpect(jsonPath("$.elementos[0].precioFactura").value(nullValue()));
+
+        // Cambiar solo el mínimo también queda en bitácora.
+        String id = JsonPath.read(json, "$.id");
+        guardar(put("/api/productos/" + id),
+                producto.formatted(PIEZA, ",\"precioMayoreo\":\"8\",\"mayoreoDesde\":20,\"version\":0"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
+        assertThat(jdbc.queryForObject("""
+                select detalle -> 'mayoreoDesde' ->> 1 from auditoria
+                where accion = 'PRECIO_CAMBIADO' and entidad_id = ?::uuid
+                """, String.class, id)).isEqualTo("20.000");
+    }
+
+    @Test
+    void laEtiquetaConReglaSubeElPrecioAlFacturarTambienEnLaCaja() throws Exception {
+        String cinco = crearEtiqueta("Sobreprecio \\\"5\\\"", "5");
+        String siete = crearEtiqueta("Sobreprecio 7.5", "\"7.5\"");
+        String sinRegla = crearEtiqueta("Solo informativa", "null");
+        String json = crear("""
+                {"nombre":"Impermeabilizante facturable JQW","unidadId":"%s","precioMenudeo":"245.10",
+                 "etiquetaIds":["%s","%s","%s"],
+                 "presentaciones":[{"unidadId":"%s","factor":10,"codigoBarras":"7507777000400","precio":"2000"}]}
+                """.formatted(PIEZA, cinco, siete, sinRegla, CAJA));
+        assertThat((List<?>) JsonPath.read(json, "$.etiquetaIds")).hasSize(3);
+
+        // Gana la regla más alta: 245.10 × 1.075 = 263.4825.
+        buscar("facturable jqw").andExpect(jsonPath("$.elementos[0].precioMenudeo").value("245.10"))
+                .andExpect(jsonPath("$.elementos[0].precioFactura").value("263.48"));
+        buscar("7507777000400").andExpect(jsonPath("$.elementos[0].presentacion.precio").value("2000.00"))
+                .andExpect(jsonPath("$.elementos[0].presentacion.precioFactura").value("2150.00"));
+
+        // Inactiva deja de aplicar; luego se quita la regla a la otra.
+        guardar(put("/api/etiquetas/" + siete),
+                "{\"nombre\":\"Sobreprecio 7.5\",\"porcentajeFactura\":7.5,\"activa\":false,\"version\":0}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
+        buscar("facturable jqw").andExpect(jsonPath("$.elementos[0].precioFactura").value("257.36"));
+        guardar(put("/api/etiquetas/" + cinco), "{\"nombre\":\"Sin sobreprecio\",\"version\":0}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.porcentajeFactura").value(nullValue()));
+        buscar("facturable jqw").andExpect(jsonPath("$.elementos[0].precioFactura").value(nullValue()));
+
+        // Cambiar solo las etiquetas del producto sube su versión.
+        String id = JsonPath.read(json, "$.id");
+        guardar(put("/api/productos/" + id), """
+                {"nombre":"Impermeabilizante facturable JQW","unidadId":"%s","precioMenudeo":"245.10","version":0}
+                """.formatted(PIEZA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1)).andExpect(jsonPath("$.etiquetaIds").isEmpty());
+        assertThat(jdbc.queryForObject("""
+                select count(*) from auditoria
+                where accion in ('ETIQUETA_CREADA', 'ETIQUETA_CAMBIADA') and entidad_id in (?::uuid, ?::uuid)
+                """, Integer.class, cinco, siete)).isEqualTo(4);
+        assertThat(jdbc.queryForObject("""
+                select count(*) from auditoria
+                where accion = 'ETIQUETAS_DE_PRODUCTO_CAMBIADAS' and entidad_id = ?::uuid
+                """, Integer.class, id)).isEqualTo(2);
+    }
+
+    @Test
+    void lasEtiquetasValidanNombrePorcentajeVersionYPermiso() throws Exception {
+        String id = crearEtiqueta("Etiqueta única", "10");
+        guardar(post("/api/etiquetas"), "{\"nombre\":\"ETIQUETA ÚNICA\"}").andExpect(status().isConflict());
+        for (String p : List.of("0", "-5", "100.01", "1.234")) {
+            guardar(post("/api/etiquetas"), "{\"nombre\":\"Mala\",\"porcentajeFactura\":" + p + "}")
+                    .andExpect(status().isBadRequest());
+        }
+        // Cambiar solo el porcentaje sube la versión: la segunda terminal recibe 409.
+        String cambio = "{\"nombre\":\"Etiqueta única\",\"porcentajeFactura\":12,\"version\":0}";
+        guardar(put("/api/etiquetas/" + id), cambio).andExpect(status().isOk());
+        guardar(put("/api/etiquetas/" + id), cambio).andExpect(status().isConflict());
+
+        mvc.perform(get("/api/etiquetas").with(user("vendedor").authorities(() -> "PRODUCTO_CONSULTAR")))
+                .andExpect(status().isForbidden());
     }
 }

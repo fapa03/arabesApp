@@ -101,7 +101,14 @@ export function Catalogo() {
                     <td className="px-4 py-2 text-slate-500">{p.categoria ?? '—'}</td>
                     <td className="px-4 py-2 text-slate-500">{p.unidad}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{dinero(p.precioMenudeo)}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{dinero(p.precioMayoreo)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">
+                      {dinero(p.precioMayoreo)}
+                      {p.precioMayoreo && (
+                        <span className="block text-xs text-slate-400">
+                          {p.mayoreoDesde ? `desde ${p.mayoreoDesde}` : 'sin mínimo: no aplica'}
+                        </span>
+                      )}
+                    </td>
                     {veCosto && <td className="px-4 py-2 text-right text-slate-500 tabular-nums">{dinero(p.costo)}</td>}
                   </tr>
                 ))}

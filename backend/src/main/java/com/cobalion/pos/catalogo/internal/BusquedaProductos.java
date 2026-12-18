@@ -4,6 +4,7 @@ import com.cobalion.pos.catalogo.internal.CatalogoDtos.PresentacionEncontrada;
 import com.cobalion.pos.catalogo.internal.CatalogoDtos.ProductoFila;
 import com.cobalion.pos.compartido.Pagina;
 import com.cobalion.pos.compartido.TextoBusqueda;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -30,9 +31,19 @@ class BusquedaProductos {
 
     private static final Pattern DIGITO = Pattern.compile("\\d");
 
+    /** Si el producto tiene varias etiquetas con regla cuenta la más alta: no se suman. */
+    private static final String PORCENTAJE_FACTURA = """
+            (SELECT max(r.porcentaje_factura) FROM producto_etiqueta pe
+                JOIN etiqueta e ON e.id = pe.etiqueta_id AND e.activa
+                JOIN regla_precio r ON r.etiqueta_id = e.id
+                WHERE pe.producto_id = p.id) AS porcentaje_factura
+            """;
+
     private static final String SELECT = """
             SELECT p.id, p.sku, p.nombre, p.marca, c.nombre AS categoria, u.codigo AS unidad,
-                   p.precio_menudeo, p.precio_mayoreo, p.costo, p.activo
+                   p.precio_menudeo, p.precio_mayoreo, p.costo, p.activo,
+                   p.mayoreo_desde,
+                   """ + PORCENTAJE_FACTURA + """
             FROM producto p
             JOIN unidad_medida u ON u.id = p.unidad_id
             LEFT JOIN categoria c ON c.id = p.categoria_id
@@ -133,6 +144,9 @@ class BusquedaProductos {
                         rs.getBigDecimal("precio_mayoreo"),
                         rs.getBigDecimal("costo"),
                         rs.getBoolean("activo"),
+                        rs.getBigDecimal("mayoreo_desde") == null ? null
+                                : CatalogoDtos.cantidad(rs.getBigDecimal("mayoreo_desde")),
+                        precioFactura(rs.getBigDecimal("precio_menudeo"), rs.getBigDecimal("porcentaje_factura")),
                         null))
                 .list();
         return new Pagina<>(filas, total, pagina, tamano);
@@ -143,7 +157,8 @@ class BusquedaProductos {
         Map<UUID, PresentacionEncontrada> porProducto = new HashMap<>();
         jdbc.sql("""
                 SELECT pr.id, pr.producto_id, u.codigo AS unidad, pr.factor,
-                       coalesce(pr.precio, round(p.precio_menudeo * pr.factor, 2)) AS precio
+                       coalesce(pr.precio, round(p.precio_menudeo * pr.factor, 2)) AS precio,
+                       """ + PORCENTAJE_FACTURA + """
                 FROM presentacion pr
                 JOIN producto p ON p.id = pr.producto_id
                 JOIN unidad_medida u ON u.id = pr.unidad_id
@@ -152,10 +167,15 @@ class BusquedaProductos {
                 .query(rs -> {
                     porProducto.put(rs.getObject("producto_id", UUID.class), new PresentacionEncontrada(
                             rs.getObject("id", UUID.class), rs.getString("unidad"),
-                            CatalogoDtos.cantidad(rs.getBigDecimal("factor")), rs.getBigDecimal("precio")));
+                            CatalogoDtos.cantidad(rs.getBigDecimal("factor")), rs.getBigDecimal("precio"),
+                            precioFactura(rs.getBigDecimal("precio"), rs.getBigDecimal("porcentaje_factura"))));
                 });
         return new Pagina<>(pagina.elementos().stream().map(f -> f.con(porProducto.get(f.id()))).toList(),
                 pagina.total(), pagina.pagina(), pagina.tamano());
+    }
+
+    private static BigDecimal precioFactura(BigDecimal precio, BigDecimal porcentaje) {
+        return porcentaje == null ? null : ReglaPrecio.conSobreprecio(precio, porcentaje);
     }
 
     private static String escaparRegex(String s) {

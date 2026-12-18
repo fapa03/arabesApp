@@ -100,7 +100,7 @@ class CatalogoDemo implements ApplicationRunner {
                     unidad.getId(), null, new BigDecimal(e.menudeo()), monto(e.mayoreo()), monto(e.costo()),
                     e.codigo() == null ? List.of()
                             : List.of(new CatalogoDtos.CodigoDto(TipoCodigo.BARRAS, e.codigo())),
-                    List.of(), true, null), true);
+                    List.of(), e.mayoreo() == null ? null : BigDecimal.TEN, List.of(), true, null), true);
         }
         log.info("Catálogo de ejemplo cargado: {} productos (solo perfil dev)", EJEMPLOS.size());
     }

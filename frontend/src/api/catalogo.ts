@@ -55,7 +55,17 @@ export interface ProductoFila {
   costo: string | null
   activo: boolean
   /** Solo si se buscó el código de barras de una presentación; `precio` ya es el que se cobra. */
-  presentacion: { id: string; unidad: string; factor: string; precio: string } | null
+  presentacion: {
+    id: string
+    unidad: string
+    factor: string
+    precio: string
+    precioFactura: string | null
+  } | null
+  /** Cantidad desde la que aplica precioMayoreo; null = el mayoreo no está configurado. */
+  mayoreoDesde: string | null
+  /** Precio si piden factura; null = el mismo. */
+  precioFactura: string | null
 }
 
 export interface ProductoDetalle {
@@ -75,6 +85,8 @@ export interface ProductoDetalle {
   activo: boolean
   codigos: CodigoProducto[]
   presentaciones: Presentacion[]
+  mayoreoDesde: string | null
+  etiquetaIds: string[]
 }
 
 export interface ProductoRequest {
@@ -90,6 +102,9 @@ export interface ProductoRequest {
   costo?: string | null
   codigos: CodigoProducto[]
   presentaciones: PresentacionRequest[]
+  /** Va junto con precioMayoreo o ninguno. */
+  mayoreoDesde?: string | null
+  etiquetaIds: string[]
   activo: boolean
   version?: number
 }

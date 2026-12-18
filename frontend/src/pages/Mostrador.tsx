@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { useProductos } from '../api/catalogo'
+import { useProductos, type ProductoFila } from '../api/catalogo'
 import { Encabezado } from '../components/Encabezado'
 import { dinero } from '../lib/formato'
 import { useDebounced } from '../lib/useDebounced'
+
+const conFactura = (p: ProductoFila) => (p.presentacion ? p.presentacion.precioFactura : p.precioFactura)
 
 /**
  * Por ahora: consulta de precios (buscar por nombre, SKU o cualquier código, también el de una caja).
@@ -53,8 +55,13 @@ export function Mostrador() {
                     {p.presentacion
                       ? `${p.presentacion.unidad} de ${p.presentacion.factor} ${p.unidad} · suelto ${dinero(p.precioMenudeo)}`
                       : `por ${p.unidad}`}
-                    {!p.presentacion && p.precioMayoreo && ` · mayoreo ${dinero(p.precioMayoreo)}`}
+                    {!p.presentacion &&
+                      p.mayoreoDesde &&
+                      ` · mayoreo ${dinero(p.precioMayoreo)} desde ${p.mayoreoDesde}`}
                   </p>
+                  {conFactura(p) && (
+                    <p className="text-sm font-medium text-orange-700 tabular-nums">con factura {dinero(conFactura(p))}</p>
+                  )}
                 </div>
               </li>
             ))}
