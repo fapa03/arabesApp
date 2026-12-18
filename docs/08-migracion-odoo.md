@@ -56,7 +56,7 @@ Categoría del producto.
 | Categoría | 3 niveles: `Ferreteria / <marca o proveedor> / <categoría>`; 358 en "All" | Categoría = 3er nivel; 2º nivel → marca si es marca conocida |
 | Duplicados por proveedor | El mismo producto existe por cada proveedor (ej. codo CPVC 3/4") | Reporte de posibles duplicados → se funden con `producto_proveedor` |
 | "FACTURADO" | Pares "X" / "X FACTURADO" con precio distinto | Se funden: lista de precios *Facturado* ([ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md)) |
-| Unidades | Unidades, m, kg, m³, Bolsa, Juego, Set, Par, Caja, Saco, Horas. UdM de compra = UdM de venta siempre | Faltan Par, Bolsa y Servicio (V5). Casos como cable "por caja" con precio por metro → presentaciones |
+| Unidades | Unidades, m, kg, m³, Bolsa, Juego, Set, Par, Caja, Saco, Horas. UdM de compra = UdM de venta siempre | Par, Bolsa, Hora y Servicio ya existen (V5). Casos como cable "por caja" con precio por metro → presentaciones |
 | Costo > precio | 22 casos (mayoría por la unidad mal capturada) | Al reporte |
 | Clave SAT (UNSPSC) | 2,572 con clave; 155 vacías | Se toma el código numérico |
 | No vendibles | 87 ("Se puede vender" = falso; 41 sin contar basura) | Se importan **inactivos** |

@@ -40,6 +40,7 @@
 | D-28 | 18 dic 2026 | **Modelo de productos, presentaciones, precios e inventario** ([ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md)): códigos con tipo, presentaciones, mayoreo por producto con cantidad mínima, "FACTURADO" como etiqueta con +% | Corrige los parches de Odoo (duplicados por proveedor y por "FACTURADO") | Copiar Odoo o Shopify; listas de precios completas |
 | D-29 | 18 dic 2026 | **Documentación como bóveda de Obsidian** en `docs/`: enlaces Markdown (no `[[wikilinks]]`), inbox, ADRs en archivo y tablero Kanban. `ProyectoArabes` queda solo para el negocio de Cobalion | Visualizar sin romper GitHub ni mezclar lo comercial | `docs/` dentro del vault de negocio |
 | D-30 | 18 dic 2026 | **Antonio lidera**: sus aprobaciones bastan para aceptar ADRs y avanzar; la revisión de Jesús no es requisito | Velocidad con un equipo part-time | Aprobación de ambos socios |
+| D-31 | 18 dic 2026 | **Códigos (V5)**: de una referencia solo la completa es única; sus partes se buscan exactas y pueden repetirse. El código de una presentación no puede ser el de barras de ningún producto. "Servicio/hora" son dos unidades: `HORA` (`HUR`) y `SERV` (`E48`) | Una parte como `46050` puede estar en varios productos; el escáner nunca debe ser ambiguo | Guardar cada parte como código único |
 
 ## Propuestas (en revisión)
 

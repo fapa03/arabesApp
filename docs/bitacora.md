@@ -11,6 +11,23 @@ Una entrada por sesión de trabajo, **la más reciente arriba**. Formato:
 
 ---
 
+## 2026-12-18 (tarde) · laptop de trabajo · Antonio + Claude Code
+
+**Hecho:**
+- **V5 de la ADR-028** en `feat/catalogo-v5`: códigos con tipo, unidades Par/Bolsa/Hora/Servicio y presentaciones (migración,
+  API, búsqueda, `/admin/catalogo` y `/mostrador`). D-31 con las reglas de unicidad.
+- El API cambió: `codigosBarras` ahora es `codigos: [{tipo, codigo}]`, y hay `presentaciones`.
+- Claves SAT verificadas en `phpcfdi/resources-sat-catalogs` (copia comunitaria de `c_ClaveUnidad` 4.0): `PR`, `XBG`, `HUR`,
+  `E48`. Falta que el contador las valide.
+- Corregido un fallo de S1: al editar un producto se guardaba, pero el panel no se cerraba.
+- Probado en Edge contra el backend en `dev`. Quedó el producto de prueba "Cable THW calibre 10 negro" en la base local.
+
+**Quedó pendiente:** merge del PR de V5. Los códigos `PROVEEDOR` son únicos entre todos los proveedores; revisarlo en V7.
+
+**Siguiente sesión:** V6 (mayoreo por producto + etiquetas con +% al facturar).
+
+---
+
 ## 2026-12-18 · laptop de trabajo · Antonio + Claude Code
 
 **Hecho:**
