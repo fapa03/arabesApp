@@ -1,5 +1,6 @@
 package com.cobalion.pos.catalogo.internal;
 
+import com.cobalion.pos.catalogo.internal.CatalogoDtos.PresentacionEncontrada;
 import com.cobalion.pos.catalogo.internal.CatalogoDtos.ProductoFila;
 import com.cobalion.pos.compartido.Pagina;
 import com.cobalion.pos.compartido.TextoBusqueda;
@@ -16,7 +17,7 @@ import org.springframework.stereotype.Component;
  * Búsqueda difusa de productos con pg_trgm sobre {@code texto_busqueda} (sku + nombre + marca + códigos,
  * en minúsculas y sin acentos). Cada palabra de la consulta debe aparecer tal cual o parecerse a una
  * palabra del producto ("rotomartio" encuentra "rotomartillo"). Si la consulta es exactamente un SKU o
- * un código de barras (lo que llega del escáner), solo se devuelve ese producto.
+ * un código (de barras, referencia, proveedor o de una presentación), solo se devuelve esa coincidencia.
  */
 @Component
 class BusquedaProductos {
@@ -37,6 +38,20 @@ class BusquedaProductos {
             LEFT JOIN categoria c ON c.id = p.categoria_id
             """;
 
+    private static final String COINCIDENCIA_EXACTA = """
+             WHERE (upper(p.sku) = upper(:exacto)
+                OR p.id IN (SELECT producto_id FROM producto_codigo WHERE upper(codigo) = upper(:exacto))
+                OR p.id IN (SELECT producto_id FROM presentacion WHERE upper(codigo_barras) = upper(:exacto)))
+            """;
+
+    private static final String PARTE_DE_REFERENCIA = """
+             WHERE p.id IN (SELECT producto_id FROM producto_codigo WHERE tipo = 'REFERENCIA'
+                AND upper(:exacto) = ANY (regexp_split_to_array(upper(codigo), '\\s+/\\s+')))
+            """;
+
+    /** Partes más cortas ("12", "8N") se dejan a la búsqueda normal para no tapar medidas y calibres. */
+    private static final int MIN_PARTE_REFERENCIA = 3;
+
     private final JdbcClient jdbc;
 
     BusquedaProductos(JdbcClient jdbc) {
@@ -51,14 +66,22 @@ class BusquedaProductos {
                     tamano);
         }
 
-        // 1) Lo que llega del escáner o un SKU tecleado completo: solo la coincidencia exacta.
+        // 1) Lo que llega del escáner o un SKU o código tecleado completo: solo la coincidencia exacta.
+        exacto = CodigoProducto.limpiar(exacto);
         Map<String, Object> params = new HashMap<>();
         params.put("exacto", exacto);
-        Pagina<ProductoFila> exactos = consultar(" WHERE (upper(p.sku) = upper(:exacto) OR EXISTS (SELECT 1"
-                + " FROM producto_codigo_barras cb WHERE cb.producto_id = p.id AND cb.codigo = :exacto))"
-                + filtroActivo, " ORDER BY p.nombre", params, pagina, tamano);
+        Pagina<ProductoFila> exactos = consultar(COINCIDENCIA_EXACTA + filtroActivo, " ORDER BY p.nombre", params, pagina,
+                tamano);
         if (exactos.total() > 0) {
-            return exactos;
+            return conPresentacion(exactos, exacto);
+        }
+        // Una parte de la referencia ("46050" de "P727 / 46050 / CAB-8N") puede repetirse: salen todos.
+        if (exacto.length() >= MIN_PARTE_REFERENCIA) {
+            Pagina<ProductoFila> porParte = consultar(PARTE_DE_REFERENCIA + filtroActivo, " ORDER BY p.nombre, p.sku",
+                    params, pagina, tamano);
+            if (porParte.total() > 0) {
+                return porParte;
+            }
         }
 
         // 2) Búsqueda difusa: cada palabra debe aparecer tal cual o parecerse a una palabra del producto.
@@ -109,9 +132,30 @@ class BusquedaProductos {
                         rs.getBigDecimal("precio_menudeo"),
                         rs.getBigDecimal("precio_mayoreo"),
                         rs.getBigDecimal("costo"),
-                        rs.getBoolean("activo")))
+                        rs.getBoolean("activo"),
+                        null))
                 .list();
         return new Pagina<>(filas, total, pagina, tamano);
+    }
+
+    /** Si lo escaneado es el código de una presentación (la caja), la agrega a la fila de su producto. */
+    private Pagina<ProductoFila> conPresentacion(Pagina<ProductoFila> pagina, String codigo) {
+        Map<UUID, PresentacionEncontrada> porProducto = new HashMap<>();
+        jdbc.sql("""
+                SELECT pr.id, pr.producto_id, u.codigo AS unidad, pr.factor,
+                       coalesce(pr.precio, round(p.precio_menudeo * pr.factor, 2)) AS precio
+                FROM presentacion pr
+                JOIN producto p ON p.id = pr.producto_id
+                JOIN unidad_medida u ON u.id = pr.unidad_id
+                WHERE upper(pr.codigo_barras) = upper(:codigo)
+                """).param("codigo", codigo)
+                .query(rs -> {
+                    porProducto.put(rs.getObject("producto_id", UUID.class), new PresentacionEncontrada(
+                            rs.getObject("id", UUID.class), rs.getString("unidad"),
+                            CatalogoDtos.cantidad(rs.getBigDecimal("factor")), rs.getBigDecimal("precio")));
+                });
+        return new Pagina<>(pagina.elementos().stream().map(f -> f.con(porProducto.get(f.id()))).toList(),
+                pagina.total(), pagina.pagina(), pagina.tamano());
     }
 
     private static String escaparRegex(String s) {

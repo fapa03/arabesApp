@@ -5,7 +5,7 @@ import { dinero } from '../lib/formato'
 import { useDebounced } from '../lib/useDebounced'
 
 /**
- * Por ahora: consulta de precios (buscar por nombre, SKU o escaneando el código de barras).
+ * Por ahora: consulta de precios (buscar por nombre, SKU o cualquier código, también el de una caja).
  * El carrito, la pantalla del cliente y "Enviar a caja" llegan en el Sprint S3, según el diseño en Figma.
  */
 export function Mostrador() {
@@ -48,10 +48,12 @@ export function Mostrador() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-2xl font-bold text-slate-900 tabular-nums">{dinero(p.precioMenudeo)}</p>
+                  <p className="text-2xl font-bold text-slate-900 tabular-nums">{dinero(p.presentacion?.precio ?? p.precioMenudeo)}</p>
                   <p className="text-xs text-slate-500">
-                    por {p.unidad}
-                    {p.precioMayoreo && ` · mayoreo ${dinero(p.precioMayoreo)}`}
+                    {p.presentacion
+                      ? `${p.presentacion.unidad} de ${p.presentacion.factor} ${p.unidad} · suelto ${dinero(p.precioMenudeo)}`
+                      : `por ${p.unidad}`}
+                    {!p.presentacion && p.precioMayoreo && ` · mayoreo ${dinero(p.precioMayoreo)}`}
                   </p>
                 </div>
               </li>

@@ -98,7 +98,9 @@ class CatalogoDemo implements ApplicationRunner {
             UnidadMedida unidad = unidades.findByCodigo(e.unidad()).orElseThrow();
             catalogo.crear(new CatalogoDtos.ProductoRequest(null, e.nombre(), null, e.marca(), categoria.getId(),
                     unidad.getId(), null, new BigDecimal(e.menudeo()), monto(e.mayoreo()), monto(e.costo()),
-                    e.codigo() == null ? List.of() : List.of(e.codigo()), true, null), true);
+                    e.codigo() == null ? List.of()
+                            : List.of(new CatalogoDtos.CodigoDto(TipoCodigo.BARRAS, e.codigo())),
+                    List.of(), true, null), true);
         }
         log.info("Catálogo de ejemplo cargado: {} productos (solo perfil dev)", EJEMPLOS.size());
     }

@@ -4,8 +4,12 @@ import {
   useCrearCategoria,
   useGuardarProducto,
   useUnidades,
+  type CodigoProducto,
   type ProductoDetalle,
+  type TipoCodigo,
 } from '../../api/catalogo'
+import { aEditables, aRequest } from './presentaciones'
+import { PresentacionesEditor } from './PresentacionesEditor'
 
 const entrada =
   'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-200 focus:outline-none'
@@ -21,6 +25,14 @@ function Campo({ etiqueta, children, ayuda }: { etiqueta: string; children: Reac
 }
 
 const vacioANulo = (s: string) => (s.trim() === '' ? null : s.trim())
+
+/** Un código por línea; las referencias llevan espacios ("P727 / 46050 / CAB-8N"). */
+const aCodigos = (tipo: TipoCodigo, texto: string): CodigoProducto[] =>
+  texto
+    .split('\n')
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .map((codigo) => ({ tipo, codigo }))
 
 /** Alta (`inicial` = null) o edición de un producto. */
 export function ProductoForm({
@@ -49,7 +61,15 @@ export function ProductoForm({
   const [precioMenudeo, setPrecioMenudeo] = useState(inicial?.precioMenudeo ?? '')
   const [precioMayoreo, setPrecioMayoreo] = useState(inicial?.precioMayoreo ?? '')
   const [costo, setCosto] = useState(inicial?.costo ?? '')
-  const [codigos, setCodigos] = useState((inicial?.codigosBarras ?? []).join('\n'))
+  const codigosDe = (tipo: TipoCodigo) =>
+    (inicial?.codigos ?? [])
+      .filter((c) => c.tipo === tipo)
+      .map((c) => c.codigo)
+      .join('\n')
+  const [barras, setBarras] = useState(() => codigosDe('BARRAS'))
+  const [referencias, setReferencias] = useState(() => codigosDe('REFERENCIA'))
+  const [deProveedor, setDeProveedor] = useState(() => codigosDe('PROVEEDOR'))
+  const [presentaciones, setPresentaciones] = useState(() => aEditables(inicial))
   const [activo, setActivo] = useState(inicial?.activo ?? true)
   const [nuevaCategoria, setNuevaCategoria] = useState<string | null>(null)
 
@@ -58,30 +78,32 @@ export function ProductoForm({
 
   function enviar(e: FormEvent) {
     e.preventDefault()
-    guardar.mutate(
-      {
-        id: inicial?.id ?? null,
-        datos: {
-          sku: inicial ? undefined : vacioANulo(sku),
-          nombre: nombre.trim(),
-          marca: vacioANulo(marca),
-          descripcion: vacioANulo(descripcion),
-          categoriaId: categoriaId || null,
-          unidadId: unidadElegida,
-          claveSat: vacioANulo(claveSat),
-          precioMenudeo: precioMenudeo.trim(),
-          precioMayoreo: vacioANulo(precioMayoreo),
-          costo: veCosto ? vacioANulo(costo) : undefined,
-          codigosBarras: codigos
-            .split(/[\s,]+/)
-            .map((c) => c.trim())
-            .filter(Boolean),
-          activo,
-          version: inicial?.version,
-        },
+    // Con mutateAsync y no con el onSuccess de mutate: al guardar cambia la versión, el panel vuelve a montar este
+    // formulario y React Query descarta los callbacks de un componente desmontado.
+    const guardado = guardar.mutateAsync({
+      id: inicial?.id ?? null,
+      datos: {
+        sku: inicial ? undefined : vacioANulo(sku),
+        nombre: nombre.trim(),
+        marca: vacioANulo(marca),
+        descripcion: vacioANulo(descripcion),
+        categoriaId: categoriaId || null,
+        unidadId: unidadElegida,
+        claveSat: vacioANulo(claveSat),
+        precioMenudeo: precioMenudeo.trim(),
+        precioMayoreo: vacioANulo(precioMayoreo),
+        costo: veCosto ? vacioANulo(costo) : undefined,
+        codigos: [
+          ...aCodigos('BARRAS', barras),
+          ...aCodigos('REFERENCIA', referencias),
+          ...aCodigos('PROVEEDOR', deProveedor),
+        ],
+        presentaciones: presentaciones.map(aRequest),
+        activo,
+        version: inicial?.version,
       },
-      { onSuccess: onGuardado },
-    )
+    })
+    guardado.then(onGuardado, () => {}) // el error se muestra con guardar.error
   }
 
   function agregarCategoria() {
@@ -209,13 +231,36 @@ export function ProductoForm({
           )}
         </div>
 
+        <PresentacionesEditor
+          valor={presentaciones}
+          onCambio={setPresentaciones}
+          unidades={unidades}
+          unidadBase={unidades.find((u) => u.id === unidadElegida)}
+        />
+
         <div className="grid grid-cols-2 gap-3">
           <Campo etiqueta="Códigos de barras" ayuda="Uno por línea. Puedes escanearlos aquí.">
             <textarea
               className={`${entrada} font-mono`}
               rows={3}
-              value={codigos}
-              onChange={(e) => setCodigos(e.target.value)}
+              value={barras}
+              onChange={(e) => setBarras(e.target.value)}
+            />
+          </Campo>
+          <Campo etiqueta="Referencias" ayuda="La clave de la etiqueta, una por línea: P727 / 46050 / CAB-8N">
+            <textarea
+              className={`${entrada} font-mono`}
+              rows={3}
+              value={referencias}
+              onChange={(e) => setReferencias(e.target.value)}
+            />
+          </Campo>
+          <Campo etiqueta="Códigos del proveedor" ayuda="Uno por línea, como vienen en su factura.">
+            <textarea
+              className={`${entrada} font-mono`}
+              rows={2}
+              value={deProveedor}
+              onChange={(e) => setDeProveedor(e.target.value)}
             />
           </Campo>
           <Campo etiqueta="Clave SAT de producto" ayuda="8 dígitos. Vacío = 01010101 (no existe en el catálogo).">
