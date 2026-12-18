@@ -4,7 +4,6 @@ kanban-plugin: board
 
 ## Por hacer
 
-- [ ] **S1** V6: mayoreo por producto (cantidad mínima) + etiquetas con regla +% al facturar
 - [ ] **S1** V7: proveedores por producto
 - [ ] **S1** Importador de Odoo (`migracion/`): corrida de prueba con reporte, luego carga local
 - [ ] **S1** Imágenes de producto
@@ -22,6 +21,7 @@ kanban-plugin: board
 - [ ] **Antonio** Prototipo en Figma (mostrador, pantalla del cliente, caja) validado con vendedores (bloquea S3)
 - [ ] **Cliente** Confirmar con su contador la política de precio al facturar
 - [ ] **Cliente** Validar con su contador las claves SAT de unidad antes de timbrar
+- [ ] **Cliente** Si una venta es de mayoreo y con factura, ¿el sobreprecio también aplica? (bloquea S3)
 - [ ] **Cliente** ¿Cómo deciden hoy el mayoreo? (se dejó configurable por producto)
 - [ ] **Antonio** Volver a exportar productos de Odoo (mismos campos) a una carpeta fuera del repo, para el importador
 - [ ] **Cobalion** Cuenta en Facturapi (sandbox) y cuenta AWS + AWS Activate
@@ -34,6 +34,7 @@ kanban-plugin: board
 - [x] `docs/` como bóveda de Obsidian, inbox y ADRs en archivo
 - [x] ADR-028 aceptada (Facturado = etiqueta +%, mayoreo por producto)
 - [x] **S1** V5: códigos con tipo, unidades Par/Bolsa/Hora/Servicio, presentaciones
+- [x] **S1** V6: mayoreo por producto (cantidad mínima) + etiquetas con regla +% al facturar
 
 %% kanban:settings
 ```

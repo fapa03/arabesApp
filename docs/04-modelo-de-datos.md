@@ -28,6 +28,7 @@ Ubicación: `backend/src/main/resources/db/migration/`. Nombre: `V{n}__{modulo_o
 | `V3__auditoria.sql` | `auditoria` (bitácora) + trigger `tr_auditoria_inmutable` que bloquea UPDATE/DELETE |
 | `V4__catalogo.sql` | `unidad_medida` (11 sembradas con clave SAT, ids fijos `...0201`–`...0211`), `categoria`, secuencia `producto_sku_seq`, `producto`, `producto_codigo_barras`; índice GIN trigram sobre `producto.texto_busqueda` |
 | `V5__catalogo_codigos_presentaciones.sql` | `producto_codigo` con tipo (reemplaza a `producto_codigo_barras`, con sus datos), `presentacion`, unidades `PAR`, `BOLSA`, `HORA`, `SERV` (ids `...0212`–`...0215`) |
+| `V6__catalogo_mayoreo_etiquetas.sql` | `producto.mayoreo_desde`, `etiqueta`, `producto_etiqueta`, `regla_precio` |
 
 Reglas:
 - **Nunca editar una migración ya aplicada** en `main`. Siempre una nueva.
@@ -50,13 +51,15 @@ erDiagram
   PRODUCTO ||--o{ PRODUCTO_CODIGO : "barras / referencia / proveedor"
   PRODUCTO ||--o{ PRESENTACION : "caja de 100"
   PRESENTACION }o--|| UNIDAD_MEDIDA : ""
+  PRODUCTO }o--o{ ETIQUETA : "producto_etiqueta"
+  ETIQUETA ||--o| REGLA_PRECIO : "+% al facturar"
 ```
 
 ### Catálogo (V4)
 | Columna de `producto` | Detalle |
 |---|---|
 | `sku` | Único. Se genera `FER-000123` (prefijo `app.catalogo.prefijo-sku`, variable `PREFIJO_SKU`) si no se captura |
-| `precio_menudeo`, `precio_mayoreo` | `NUMERIC(14,2)`, **con IVA** (D-23). Mayoreo opcional; la regla de cuándo aplica llega con el POS |
+| `precio_menudeo`, `precio_mayoreo` | `NUMERIC(14,2)`, **con IVA** (D-23). Mayoreo opcional, ver V6 |
 | `costo` | Sin IVA. Solo se ve y se edita con `COSTO_VER` |
 | `clave_sat` | `c_ClaveProdServ`; `01010101` si no se captura. La unidad trae su `c_ClaveUnidad` |
 | `texto_busqueda` | sku + nombre + marca + códigos, normalizado en Java (`TextoBusqueda`). **Si cambian las reglas de normalización hay que recalcularlo** |
@@ -69,6 +72,12 @@ erDiagram
 - **`presentacion.precio`**: con IVA; vacío = precio menudeo × factor.
 - **`presentacion.codigo_barras`** no puede repetirse en otra presentación ni como código `BARRAS` de un producto. Lo segundo
   lo valida `CatalogoService` (son dos tablas).
+
+### Mayoreo y etiquetas (V6, D-32)
+- **`producto.mayoreo_desde`**: cantidad mínima en unidad base. El API exige precio y mínimo juntos; un producto anterior a
+  V6 con precio pero sin mínimo no tiene mayoreo hasta configurarlo.
+- **`regla_precio.porcentaje_factura`**: una por etiqueta, mayor a 0 y hasta 100. Solo cuentan las etiquetas activas; con varias
+  se usa el porcentaje más alto. Se aplica al precio público y al de las presentaciones, redondeado a centavos.
 
 ## Modelo objetivo (núcleo de la Fase 1–2)
 

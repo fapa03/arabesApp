@@ -11,6 +11,23 @@ Una entrada por sesión de trabajo, **la más reciente arriba**. Formato:
 
 ---
 
+## 2026-12-18 (noche) · laptop de trabajo · Antonio + Claude Code
+
+**Hecho:**
+- Merge del PR #6 (V5).
+- **V6 de la ADR-028** en `feat/catalogo-v6`: mayoreo con cantidad mínima, etiquetas con sobreprecio al facturar
+  (`/api/etiquetas`, `/admin/etiquetas`) y ambos precios en el mostrador. Reglas en D-32.
+- Los cambios de mayoreo, de etiquetas y de su porcentaje quedan en la bitácora de auditoría.
+- Probado en Edge contra el backend en `dev`. En la base local quedó la etiqueta "Sobreprecio al facturar" con 7.5 %
+  (inventado para probar), puesta al producto de prueba "Cable THW calibre 10 negro".
+
+**Quedó pendiente:** merge del PR de V6. Los productos de ejemplo ya cargados tienen precio de mayoreo sin mínimo: no aplica
+hasta capturarlo. Preguntar al cliente si el sobreprecio aplica también a una venta de mayoreo (lo necesita S3).
+
+**Siguiente sesión:** V7 (proveedores por producto).
+
+---
+
 ## 2026-12-18 (tarde) · laptop de trabajo · Antonio + Claude Code
 
 **Hecho:**
