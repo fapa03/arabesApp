@@ -2,6 +2,7 @@ package com.cobalion.pos.catalogo.internal;
 
 import com.cobalion.pos.auditoria.Bitacora;
 import com.cobalion.pos.catalogo.internal.CatalogoDtos.CategoriaDto;
+import com.cobalion.pos.catalogo.internal.CatalogoDtos.PresentacionRequest;
 import com.cobalion.pos.catalogo.internal.CatalogoDtos.ProductoDetalle;
 import com.cobalion.pos.catalogo.internal.CatalogoDtos.ProductoFila;
 import com.cobalion.pos.catalogo.internal.CatalogoDtos.ProductoRequest;
@@ -9,9 +10,16 @@ import com.cobalion.pos.catalogo.internal.CatalogoDtos.UnidadDto;
 import com.cobalion.pos.compartido.Pagina;
 import com.cobalion.pos.identidad.UsuarioAutenticado;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -77,10 +85,12 @@ class CatalogoService {
             throw conflicto("Ya existe un producto con el SKU " + sku);
         }
         Producto p = new Producto(sku, req.nombre(), unidad(req.unidadId()), req.claveSat(), req.precioMenudeo());
+        validarCodigos(req, null);
         aplicar(p, req, conCosto);
         productos.save(p);
         bitacora.registrar("PRODUCTO_CREADO", usuarioActual(), "producto", p.getId(),
                 "{\"sku\":\"%s\",\"precioMenudeo\":\"%s\"}".formatted(sku, p.getPrecioMenudeo()));
+        registrarPreciosDePresentaciones(p, Map.of());
         return ProductoDetalle.de(p, conCosto);
     }
 
@@ -90,16 +100,19 @@ class CatalogoService {
         if (req.version() == null || !req.version().equals(p.getVersion())) {
             throw conflicto("Alguien más modificó este producto. Vuelve a cargarlo.");
         }
+        validarCodigos(req, id);
+        Map<UUID, PrecioPresentacion> presentacionesAntes = preciosDePresentaciones(p);
         BigDecimal menudeoAntes = p.getPrecioMenudeo();
         BigDecimal mayoreoAntes = p.getPrecioMayoreo();
         p.clasificar(unidad(req.unidadId()), req.claveSat());
         aplicar(p, req, conCosto);
-        productos.saveAndFlush(p);
+        productos.flush();
         if (!mismoMonto(menudeoAntes, p.getPrecioMenudeo()) || !mismoMonto(mayoreoAntes, p.getPrecioMayoreo())) {
             bitacora.registrar("PRECIO_CAMBIADO", usuarioActual(), "producto", p.getId(),
                     "{\"sku\":\"%s\",\"menudeo\":[\"%s\",\"%s\"],\"mayoreo\":[\"%s\",\"%s\"]}".formatted(
                             p.getSku(), menudeoAntes, p.getPrecioMenudeo(), mayoreoAntes, p.getPrecioMayoreo()));
         }
+        registrarPreciosDePresentaciones(p, presentacionesAntes);
         return ProductoDetalle.de(p, conCosto);
     }
 
@@ -115,13 +128,99 @@ class CatalogoService {
         if (req.activo() != null) {
             p.activar(req.activo());
         }
-        List<String> codigos = req.codigosBarras() == null ? List.of() : req.codigosBarras();
-        for (String codigo : codigos) {
-            if (productos.codigoBarrasEnUso(codigo.strip(), p.getVersion() == null ? null : p.getId())) {
-                throw conflicto("El código de barras " + codigo.strip() + " ya está en otro producto");
+        p.reemplazarCodigos(codigos(req));
+        p.reemplazarPresentaciones(presentaciones(p, req));
+    }
+
+    /**
+     * Un código no se repite dentro de su tipo y el de una presentación tampoco puede ser el de barras de un
+     * producto: lo que lee el escáner nunca debe ser ambiguo. Va antes de tocar la entidad porque las consultas
+     * provocan un flush.
+     */
+    private void validarCodigos(ProductoRequest req, UUID productoId) {
+        Set<String> barras = new HashSet<>();
+        for (CodigoProducto c : codigos(req)) {
+            if (productos.codigoEnOtroProducto(c.tipo().name(), c.codigo(), productoId)
+                    || c.tipo() == TipoCodigo.BARRAS
+                            && productos.codigoEnPresentacionDeOtroProducto(c.codigo(), productoId)) {
+                throw conflicto("El " + c.tipo().descripcion() + " " + c.codigo() + " ya está en otro producto");
+            }
+            if (c.tipo() == TipoCodigo.BARRAS) {
+                barras.add(c.codigo().toUpperCase(Locale.ROOT));
             }
         }
-        p.reemplazarCodigosBarras(codigos);
+        for (PresentacionRequest pr : lista(req.presentaciones())) {
+            String codigo = codigoBarras(pr);
+            if (codigo == null) {
+                continue;
+            }
+            if (!barras.add(codigo.toUpperCase(Locale.ROOT))) {
+                throw conflicto("El código de barras " + codigo + " está repetido en este producto");
+            }
+            if (productos.codigoEnOtroProducto(TipoCodigo.BARRAS.name(), codigo, productoId)
+                    || productos.codigoEnPresentacionDeOtroProducto(codigo, productoId)) {
+                throw conflicto("El código de barras " + codigo + " ya está en otro producto");
+            }
+        }
+    }
+
+    private static List<CodigoProducto> codigos(ProductoRequest req) {
+        return lista(req.codigos()).stream().map(c -> CodigoProducto.de(c.tipo(), c.codigo())).toList();
+    }
+
+    private List<Presentacion> presentaciones(Producto p, ProductoRequest req) {
+        Map<UUID, Presentacion> actuales = p.getPresentaciones().stream()
+                .collect(Collectors.toMap(Presentacion::getId, Function.identity()));
+        List<Presentacion> resultado = new ArrayList<>();
+        for (PresentacionRequest pr : lista(req.presentaciones())) {
+            // remove: el mismo id dos veces en la petición también es un error.
+            Presentacion presentacion = pr.id() == null ? new Presentacion(p) : actuales.remove(pr.id());
+            if (presentacion == null) {
+                throw invalido("La presentación no existe en este producto");
+            }
+            if (!p.getUnidad().isPermiteFraccion() && pr.factor().stripTrailingZeros().scale() > 0) {
+                throw invalido("El factor debe ser entero: " + p.getUnidad().getNombre() + " no se vende en fracciones");
+            }
+            presentacion.definir(unidad(pr.unidadId()), pr.factor(), codigoBarras(pr), pr.precio());
+            resultado.add(presentacion);
+        }
+        return resultado;
+    }
+
+    private static String codigoBarras(PresentacionRequest pr) {
+        return pr.codigoBarras() == null || pr.codigoBarras().isBlank() ? null
+                : CodigoProducto.limpiar(pr.codigoBarras());
+    }
+
+    private static <T> List<T> lista(List<T> valores) {
+        return valores == null ? List.of() : valores;
+    }
+
+    private record PrecioPresentacion(String nombre, BigDecimal precio) {
+    }
+
+    private static Map<UUID, PrecioPresentacion> preciosDePresentaciones(Producto p) {
+        return p.getPresentaciones().stream().collect(Collectors.toMap(Presentacion::getId,
+                pr -> new PrecioPresentacion(
+                        pr.getUnidad().getCodigo() + " x " + CatalogoDtos.cantidad(pr.getFactor()), pr.getPrecio())));
+    }
+
+    /** Altas, cambios y bajas de precios propios de presentaciones. */
+    private void registrarPreciosDePresentaciones(Producto p, Map<UUID, PrecioPresentacion> antes) {
+        Map<UUID, PrecioPresentacion> despues = preciosDePresentaciones(p);
+        Set<UUID> ids = new LinkedHashSet<>(antes.keySet());
+        ids.addAll(despues.keySet());
+        for (UUID id : ids) {
+            PrecioPresentacion viejo = antes.get(id);
+            PrecioPresentacion nuevo = despues.get(id);
+            BigDecimal precioViejo = viejo == null ? null : viejo.precio();
+            BigDecimal precioNuevo = nuevo == null ? null : nuevo.precio();
+            if (!mismoMonto(precioViejo, precioNuevo)) {
+                bitacora.registrar("PRECIO_CAMBIADO", usuarioActual(), "producto", p.getId(),
+                        "{\"sku\":\"%s\",\"presentacion\":\"%s\",\"precio\":[\"%s\",\"%s\"]}".formatted(p.getSku(),
+                                (nuevo == null ? viejo : nuevo).nombre(), precioViejo, precioNuevo));
+            }
+        }
     }
 
     private String nuevoSku() {

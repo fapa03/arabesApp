@@ -4,9 +4,9 @@
 
 ## Resumen en una línea
 
-**S1 (catálogo) básico ya está en `main`** y se puede demostrar. Se analizó el primer export de Odoo y se propuso el
-modelo completo de productos y precios ([ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md), aceptada);
-sigue implementarlo (V5–V7) y el importador. Pendientes en el [Tablero](tablero.md).
+**S1 (catálogo) básico ya está en `main`** y se puede demostrar. De la
+[ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md) está lista la **V5** (códigos con tipo, unidades nuevas
+y presentaciones) en PR; siguen V6, V7 y el importador. Pendientes en el [Tablero](tablero.md).
 
 ## Dónde está cada cosa
 
@@ -23,9 +23,9 @@ sigue implementarlo (V5–V7) y el importador. Pendientes en el [Tablero](tabler
 
 | PR | Rama | Qué trae |
 |---|---|---|
-| (nuevo) | `docs/adr-028-aceptada` | ADR-028 aceptada con Facturado = etiqueta +% y mayoreo por producto |
+| (nuevo) | `feat/catalogo-v5` | V5 de la ADR-028: códigos con tipo, unidades Par/Bolsa/Hora/Servicio, presentaciones |
 
-Integrados: #1 (CI), #2 (documentación), #3 (catálogo S1), #4 (bóveda de Obsidian). CI de `main` en verde.
+Integrados: #1 (CI), #2 (documentación), #3 (catálogo S1), #4 (bóveda de Obsidian), #5 (ADR-028 aceptada). CI de `main` en verde.
 
 ## Qué está construido (Sprint S0)
 
@@ -35,7 +35,7 @@ Integrados: #1 (CI), #2 (documentación), #3 (catálogo S1), #4 (bóveda de Obsi
 | Proyecto Spring Boot 4.2 + Java 25 + Maven | ✅ | Generado con Spring Initializr |
 | Monolito modular (Spring Modulith 2.2) | ✅ | Módulos `compartido`, `organizacion`, `identidad`, `auditoria`. `ModularityTests` rompe el build si se violan los límites |
 | Base de entidades | ✅ | `EntidadBase`: id UUIDv7, `version` (bloqueo optimista), `creado_en/por`, `actualizado_en/por` |
-| Migraciones Flyway | ✅ | V1 sucursal (+ `pg_trgm`), V2 usuarios/roles/permisos (7 roles sembrados), V3 auditoría inmutable, V4 catálogo |
+| Migraciones Flyway | ✅ | V1 sucursal (+ `pg_trgm`), V2 usuarios/roles/permisos (7 roles sembrados), V3 auditoría inmutable, V4 catálogo, V5 códigos y presentaciones |
 | Login con sesión en cookie | ✅ | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, `GET /api/auth/csrf` |
 | CSRF para SPA | ✅ | Cookie `XSRF-TOKEN` → header `X-XSRF-TOKEN` |
 | Permisos finos | ✅ | Enum `Permiso`; authorities `ROLE_X` + nombre de permiso. `@EnableMethodSecurity` activo |
@@ -45,7 +45,7 @@ Integrados: #1 (CI), #2 (documentación), #3 (catálogo S1), #4 (bóveda de Obsi
 | **Catálogo (S1)** | ✅ parcial | `/api/productos` (búsqueda, detalle, alta, edición con versión), `/api/categorias`, `/api/unidades`. Ver detalle abajo |
 | OpenAPI / Swagger UI | ✅ | `/swagger-ui.html` (deshabilitado en perfil `prod`) |
 | Outbox de eventos (Modulith JDBC) | ✅ | Tabla `event_publication` creada al arrancar. Aún no se publica ningún evento |
-| Pruebas | ✅ | 15 pruebas: contexto, modularidad, 4 de autenticación, 8 de catálogo (Postgres real con Testcontainers) |
+| Pruebas | ✅ | 23 pruebas: contexto, modularidad, 4 de autenticación, 15 de catálogo y la migración V4→V5 con datos (Postgres real con Testcontainers) |
 
 ### Frontend (`frontend/`)
 | Pieza | Estado | Detalle |
@@ -71,10 +71,12 @@ Integrados: #1 (CI), #2 (documentación), #3 (catálogo S1), #4 (bóveda de Obsi
 
 ## Catálogo (S1) — qué hay y qué falta
 
-- ✅ Productos con SKU `FER-000123`, nombre, marca, categoría, unidad (11 con clave SAT), clave SAT de producto,
-  precio menudeo/mayoreo **con IVA**, costo (solo con `COSTO_VER`), varios códigos de barras, activo/inactivo.
-- ✅ Búsqueda: tolera acentos y errores ("rotomartio", "pinsa electrisista", "cemnto"); el código de barras o SKU
-  exacto devuelve solo ese producto. Ver D-25.
+- ✅ Productos con SKU `FER-000123`, nombre, marca, categoría, unidad (15 con clave SAT), clave SAT de producto,
+  precio menudeo/mayoreo **con IVA**, costo (solo con `COSTO_VER`), activo/inactivo.
+- ✅ Códigos con tipo (barras, referencia, proveedor) y presentaciones con factor, código y precio propios. Al escanear la
+  caja sale el producto con la presentación y su precio.
+- ✅ Búsqueda: tolera acentos y errores ("rotomartio", "pinsa electrisista", "cemnto"); el SKU o cualquier código
+  exacto devuelve solo ese producto. Ver D-25 y D-31.
 - ✅ Alta y cambios de precio quedan en la bitácora. Edición con bloqueo optimista (409 si alguien más guardó antes).
 - ✅ Perfil `dev`: 44 productos de ejemplo para demos.
 - ⬜ Lo que falta está en [ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md) y en el [Tablero](tablero.md).
@@ -91,5 +93,5 @@ Viven en el [Tablero](tablero.md) (por hacer / esperando a alguien / hecho) para
 
 ## Siguiente paso inmediato
 
-1. V5: códigos con tipo, unidades nuevas y presentaciones; luego V6 (mayoreo por producto + etiquetas con +% al facturar) y V7 (proveedores).
+1. Merge del PR de V5; luego V6 (mayoreo por producto + etiquetas con +% al facturar) y V7 (proveedores).
 2. Importador de Odoo (`migracion/`): corrida de prueba con reporte y carga en la base local. Necesita un export nuevo (el anterior se borró).

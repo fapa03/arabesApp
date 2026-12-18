@@ -80,6 +80,14 @@ public abstract class EntidadBase {
         return actualizadoPor;
     }
 
+    /**
+     * Fuerza un UPDATE (y con él, la versión siguiente) aunque solo hayan cambiado entidades hijas, para que el
+     * bloqueo optimista proteja al conjunto. La fecha definitiva la pone la auditoría de Spring Data.
+     */
+    protected void marcarModificada() {
+        this.actualizadoEn = Instant.now();
+    }
+
     @Override
     public final boolean equals(Object o) {
         if (this == o) {

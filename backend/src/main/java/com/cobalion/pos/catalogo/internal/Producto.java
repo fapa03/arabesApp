@@ -2,6 +2,7 @@ package com.cobalion.pos.catalogo.internal;
 
 import com.cobalion.pos.compartido.EntidadBase;
 import com.cobalion.pos.compartido.TextoBusqueda;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -9,13 +10,21 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Unidad vendible del catálogo. Los precios incluyen IVA (como se ven en el mostrador);
@@ -70,9 +79,12 @@ public class Producto extends EntidadBase {
     private String textoBusqueda;
 
     @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "producto_codigo_barras", joinColumns = @JoinColumn(name = "producto_id"))
-    @Column(name = "codigo", nullable = false, length = 60)
-    private Set<String> codigosBarras = new LinkedHashSet<>();
+    @CollectionTable(name = "producto_codigo", joinColumns = @JoinColumn(name = "producto_id"))
+    private Set<CodigoProducto> codigos = new LinkedHashSet<>();
+
+    @OneToMany(mappedBy = "producto", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("factor")
+    private List<Presentacion> presentaciones = new ArrayList<>();
 
     protected Producto() {
     }
@@ -111,10 +123,23 @@ public class Producto extends EntidadBase {
         return valor == null ? null : valor.setScale(2, RoundingMode.HALF_UP);
     }
 
-    public void reemplazarCodigosBarras(Collection<String> codigos) {
-        codigosBarras.clear();
-        codigos.stream().map(String::strip).filter(c -> !c.isEmpty()).forEach(codigosBarras::add);
+    /** Deja exactamente estos códigos; los repetidos (mismo tipo, sin distinguir mayúsculas) se ignoran. */
+    public void reemplazarCodigos(Collection<CodigoProducto> nuevos) {
+        Map<String, CodigoProducto> unicos = new LinkedHashMap<>();
+        nuevos.forEach(c -> unicos.putIfAbsent(c.clave(), c));
+        codigos.clear();
+        codigos.addAll(unicos.values());
         recalcularTextoBusqueda();
+    }
+
+    /** Deja exactamente estas presentaciones: las que ya no vienen se borran. */
+    public void reemplazarPresentaciones(Collection<Presentacion> nuevas) {
+        presentaciones.removeIf(p -> !nuevas.contains(p));
+        nuevas.stream().filter(p -> !presentaciones.contains(p)).forEach(presentaciones::add);
+        recalcularTextoBusqueda();
+        if (getVersion() != null) {
+            marcarModificada();
+        }
     }
 
     public void activar(boolean activo) {
@@ -126,8 +151,10 @@ public class Producto extends EntidadBase {
     }
 
     private void recalcularTextoBusqueda() {
-        String codigos = codigosBarras == null ? "" : String.join(" ", codigosBarras);
-        String texto = TextoBusqueda.de(sku, nombre, marca, codigos);
+        String todos = Stream.concat(codigos.stream().map(CodigoProducto::codigo),
+                presentaciones.stream().map(Presentacion::getCodigoBarras).filter(Objects::nonNull))
+                .collect(Collectors.joining(" "));
+        String texto = TextoBusqueda.de(sku, nombre, marca, todos);
         this.textoBusqueda = texto.length() > 1000 ? texto.substring(0, 1000) : texto;
     }
 
@@ -187,7 +214,11 @@ public class Producto extends EntidadBase {
         return legacyOdooId;
     }
 
-    public Set<String> getCodigosBarras() {
-        return Set.copyOf(codigosBarras);
+    public Set<CodigoProducto> getCodigos() {
+        return Set.copyOf(codigos);
+    }
+
+    public List<Presentacion> getPresentaciones() {
+        return List.copyOf(presentaciones);
     }
 }

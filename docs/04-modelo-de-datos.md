@@ -27,6 +27,7 @@ Ubicación: `backend/src/main/resources/db/migration/`. Nombre: `V{n}__{modulo_o
 | `V2__identidad.sql` | `rol`, `rol_permiso`, `usuario` (username único sin distinguir mayúsculas), `usuario_rol`, `usuario_sucursal`; 7 roles sembrados con sus permisos |
 | `V3__auditoria.sql` | `auditoria` (bitácora) + trigger `tr_auditoria_inmutable` que bloquea UPDATE/DELETE |
 | `V4__catalogo.sql` | `unidad_medida` (11 sembradas con clave SAT, ids fijos `...0201`–`...0211`), `categoria`, secuencia `producto_sku_seq`, `producto`, `producto_codigo_barras`; índice GIN trigram sobre `producto.texto_busqueda` |
+| `V5__catalogo_codigos_presentaciones.sql` | `producto_codigo` con tipo (reemplaza a `producto_codigo_barras`, con sus datos), `presentacion`, unidades `PAR`, `BOLSA`, `HORA`, `SERV` (ids `...0212`–`...0215`) |
 
 Reglas:
 - **Nunca editar una migración ya aplicada** en `main`. Siempre una nueva.
@@ -46,7 +47,9 @@ erDiagram
   AUDITORIA }o--o| USUARIO : "usuario_id (sin FK)"
   PRODUCTO }o--|| UNIDAD_MEDIDA : "se vende en"
   PRODUCTO }o--o| CATEGORIA : ""
-  PRODUCTO ||--o{ PRODUCTO_CODIGO_BARRAS : tiene
+  PRODUCTO ||--o{ PRODUCTO_CODIGO : "barras / referencia / proveedor"
+  PRODUCTO ||--o{ PRESENTACION : "caja de 100"
+  PRESENTACION }o--|| UNIDAD_MEDIDA : ""
 ```
 
 ### Catálogo (V4)
@@ -58,6 +61,14 @@ erDiagram
 | `clave_sat` | `c_ClaveProdServ`; `01010101` si no se captura. La unidad trae su `c_ClaveUnidad` |
 | `texto_busqueda` | sku + nombre + marca + códigos, normalizado en Java (`TextoBusqueda`). **Si cambian las reglas de normalización hay que recalcularlo** |
 | `legacy_odoo_id` | Único cuando no es nulo |
+
+### Códigos y presentaciones (V5)
+- **`producto_codigo`**: único por tipo, sin distinguir mayúsculas. De una referencia (`P727 / 46050 / CAB-8N`) se guarda solo
+  la completa; sus partes (3 caracteres o más) se buscan exactas, pueden repetirse y entonces salen todos (D-31).
+- **`presentacion.factor`**: unidades base que contiene. Entero si la unidad base no se vende en fracciones.
+- **`presentacion.precio`**: con IVA; vacío = precio menudeo × factor.
+- **`presentacion.codigo_barras`** no puede repetirse en otra presentación ni como código `BARRAS` de un producto. Lo segundo
+  lo valida `CatalogoService` (son dos tablas).
 
 ## Modelo objetivo (núcleo de la Fase 1–2)
 

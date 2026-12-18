@@ -41,7 +41,7 @@ export function Catalogo() {
                 setTexto(e.target.value)
                 setPagina(0)
               }}
-              placeholder="Buscar por nombre, marca, SKU o código de barras…"
+              placeholder="Buscar por nombre, marca, SKU o cualquier código…"
               className="w-full max-w-lg rounded-lg border border-slate-300 bg-white px-4 py-2 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 focus:outline-none"
               autoFocus
             />

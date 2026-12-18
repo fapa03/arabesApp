@@ -23,6 +23,25 @@ export interface Categoria {
   nombre: string
 }
 
+export type TipoCodigo = 'BARRAS' | 'REFERENCIA' | 'PROVEEDOR'
+
+export interface CodigoProducto {
+  tipo: TipoCodigo
+  codigo: string
+}
+
+export interface Presentacion {
+  id: string
+  unidadId: string
+  /** Unidades base que contiene, como string ("100", "0.5"). */
+  factor: string
+  codigoBarras: string | null
+  /** null = precio menudeo × factor. */
+  precio: string | null
+}
+
+export type PresentacionRequest = Omit<Presentacion, 'id'> & { id: string | null }
+
 export interface ProductoFila {
   id: string
   sku: string
@@ -35,6 +54,8 @@ export interface ProductoFila {
   /** null si el usuario no tiene COSTO_VER. */
   costo: string | null
   activo: boolean
+  /** Solo si se buscó el código de barras de una presentación; `precio` ya es el que se cobra. */
+  presentacion: { id: string; unidad: string; factor: string; precio: string } | null
 }
 
 export interface ProductoDetalle {
@@ -52,7 +73,8 @@ export interface ProductoDetalle {
   costo: string | null
   tasaIva: string
   activo: boolean
-  codigosBarras: string[]
+  codigos: CodigoProducto[]
+  presentaciones: Presentacion[]
 }
 
 export interface ProductoRequest {
@@ -66,7 +88,8 @@ export interface ProductoRequest {
   precioMenudeo: string
   precioMayoreo?: string | null
   costo?: string | null
-  codigosBarras: string[]
+  codigos: CodigoProducto[]
+  presentaciones: PresentacionRequest[]
   activo: boolean
   version?: number
 }
