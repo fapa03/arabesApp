@@ -8,6 +8,8 @@ kanban-plugin: board
 - [ ] **S1** Importador de Odoo (`migracion/`): corrida de prueba con reporte, luego carga local
 - [ ] **S1** Imágenes de producto
 - [ ] **S1** TanStack Table en el catálogo
+- [ ] **S3** Registro básico de clientes (datos fiscales y contacto): el roadmap no le asigna sprint; debe estar listo para el POS si se confirma la casilla de exentos
+- [ ] **S3** Casilla "No aplicar sobreprecio al facturar" por cliente, auditada (solo si el cliente confirma que hay excepciones)
 - [ ] **S0** Login con PIN en terminales compartidas
 - [ ] **S0** 2FA (TOTP) para Admin y Gerente
 - [ ] **S0** Sesiones persistentes (Spring Session JDBC)
@@ -19,9 +21,9 @@ kanban-plugin: board
 - [ ] **Antonio** Proteger `main` en GitHub (PR obligatorio + CI verde) y activar borrado automático de ramas
 - [ ] **Antonio** Invitar a Jesús como colaborador; activar Dependabot y Secret scanning
 - [ ] **Antonio** Prototipo en Figma (mostrador, pantalla del cliente, caja) validado con vendedores (bloquea S3)
-- [ ] **Cliente** Confirmar con su contador la política de precio al facturar
+- [ ] **Cliente** Confirmar con su contador la política de precio al facturar: ¿sobreprecio, o precio de lista con descuento sin factura? (antes de S3)
 - [ ] **Cliente** Validar con su contador las claves SAT de unidad antes de timbrar
-- [ ] **Cliente** Si una venta es de mayoreo y con factura, ¿el sobreprecio también aplica? (bloquea S3)
+- [ ] **Cliente** Si una venta es de mayoreo y con factura, ¿el sobreprecio también aplica? ¿Hay clientes a los que nunca se les sube? Propuesta (D-32): sí aplica, sobre el precio de mayoreo (bloquea S3)
 - [ ] **Cliente** ¿Cómo deciden hoy el mayoreo? (se dejó configurable por producto)
 - [ ] **Antonio** Volver a exportar productos de Odoo (mismos campos) a una carpeta fuera del repo, para el importador
 - [ ] **Cobalion** Cuenta en Facturapi (sandbox) y cuenta AWS + AWS Activate

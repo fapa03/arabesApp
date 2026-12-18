@@ -22,7 +22,8 @@ Una entrada por sesión de trabajo, **la más reciente arriba**. Formato:
   (inventado para probar), puesta al producto de prueba "Cable THW calibre 10 negro".
 
 **Quedó pendiente:** merge del PR de V6. Los productos de ejemplo ya cargados tienen precio de mayoreo sin mínimo: no aplica
-hasta capturarlo. Preguntar al cliente si el sobreprecio aplica también a una venta de mayoreo (lo necesita S3).
+hasta capturarlo. Confirmar con el cliente la propuesta aceptada por Antonio: el sobreprecio también aplica al mayoreo y,
+si hay excepciones, se marcan por cliente (lo necesita S3). El registro básico de clientes no tiene sprint en el roadmap.
 
 **Siguiente sesión:** V7 (proveedores por producto).
 
