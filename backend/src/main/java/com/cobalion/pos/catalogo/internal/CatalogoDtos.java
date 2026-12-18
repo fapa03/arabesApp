@@ -56,6 +56,45 @@ final class CatalogoDtos {
             Long version) {
     }
 
+    record ProveedorDto(UUID id, long version, String nombre, String rfc, boolean activo) {
+
+        static ProveedorDto de(Proveedor p) {
+            return new ProveedorDto(p.getId(), p.getVersion(), p.getNombre(), p.getRfc(), p.isActivo());
+        }
+    }
+
+    record ProveedorRequest(
+            @NotBlank @Size(max = 120) String nombre,
+            @Pattern(regexp = "[A-Za-zÑñ&]{3,4}\\d{6}[A-Za-z0-9]{3}", message = "el RFC tiene 12 o 13 caracteres")
+            String rfc,
+            Boolean activo,
+            Long version) {
+    }
+
+    /** {@code ultimoCosto}: sin IVA y por unidad de compra; null si no se conoce o no se tiene COSTO_VER.
+     * {@code factorCompra}: unidades base que trae la unidad de compra ("100"). */
+    record ProductoProveedorDto(
+            UUID proveedorId,
+            String codigo,
+            UUID unidadCompraId,
+            String factorCompra,
+            @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal ultimoCosto) {
+
+        static ProductoProveedorDto de(ProductoProveedor p, boolean conCosto) {
+            return new ProductoProveedorDto(p.getProveedor().getId(), p.getCodigo(), p.getUnidadCompra().getId(),
+                    cantidad(p.getFactorCompra()), conCosto ? p.getUltimoCosto() : null);
+        }
+    }
+
+    /** Un renglón por proveedor: {@code proveedorId} lo identifica. */
+    record ProductoProveedorRequest(
+            @NotNull UUID proveedorId,
+            @Size(max = 60) String codigo,
+            @NotNull UUID unidadCompraId,
+            @NotNull @DecimalMin("0.001") @Digits(integer = 11, fraction = 3) BigDecimal factorCompra,
+            @DecimalMin("0.00") @Digits(integer = 12, fraction = 2) BigDecimal ultimoCosto) {
+    }
+
     record CodigoDto(@NotNull TipoCodigo tipo, @NotBlank @Size(max = 60) String codigo) {
     }
 
@@ -143,7 +182,8 @@ final class CatalogoDtos {
             List<CodigoDto> codigos,
             List<PresentacionDto> presentaciones,
             String mayoreoDesde,
-            List<UUID> etiquetaIds) {
+            List<UUID> etiquetaIds,
+            List<ProductoProveedorDto> proveedores) {
 
         static ProductoDetalle de(Producto p, boolean conCosto) {
             return new ProductoDetalle(p.getId(), p.getVersion() == null ? 0 : p.getVersion(), p.getSku(),
@@ -158,14 +198,18 @@ final class CatalogoDtos {
                             .sorted(Comparator.comparing(Presentacion::getFactor))
                             .map(PresentacionDto::de).toList(),
                     p.getMayoreoDesde() == null ? null : cantidad(p.getMayoreoDesde()),
-                    p.getEtiquetas().stream().map(Etiqueta::getId).toList());
+                    p.getEtiquetas().stream().map(Etiqueta::getId).toList(),
+                    p.getProveedores().stream()
+                            .sorted(Comparator.comparing(pp -> pp.getProveedor().getNombre(),
+                                    String.CASE_INSENSITIVE_ORDER))
+                            .map(pp -> ProductoProveedorDto.de(pp, conCosto)).toList());
         }
     }
 
     /**
      * Alta o edición. En alta, si {@code sku} viene vacío se genera ({@code FER-000123}).
      * En edición, {@code version} es obligatoria (bloqueo optimista) y el SKU no cambia.
-     * {@code codigos}, {@code presentaciones} y {@code etiquetaIds} reemplazan a los que había.
+     * {@code codigos}, {@code presentaciones}, {@code etiquetaIds} y {@code proveedores} reemplazan a los que había.
      * {@code precioMayoreo} y {@code mayoreoDesde} van juntos o ninguno.
      */
     record ProductoRequest(
@@ -184,6 +228,7 @@ final class CatalogoDtos {
             List<@NotNull @Valid PresentacionRequest> presentaciones,
             @DecimalMin("0.001") @Digits(integer = 11, fraction = 3) BigDecimal mayoreoDesde,
             List<@NotNull UUID> etiquetaIds,
+            List<@NotNull @Valid ProductoProveedorRequest> proveedores,
             Boolean activo,
             Long version) {
     }

@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -97,6 +98,9 @@ public class Producto extends EntidadBase {
             inverseJoinColumns = @JoinColumn(name = "etiqueta_id"))
     private Set<Etiqueta> etiquetas = new LinkedHashSet<>();
 
+    @OneToMany(mappedBy = "producto", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ProductoProveedor> proveedores = new ArrayList<>();
+
     protected Producto() {
     }
 
@@ -154,6 +158,16 @@ public class Producto extends EntidadBase {
         }
     }
 
+    /** Deja exactamente estos proveedores: los que ya no vienen se quitan del producto. */
+    public void reemplazarProveedores(Collection<ProductoProveedor> nuevos) {
+        proveedores.removeIf(p -> !nuevos.contains(p));
+        nuevos.stream().filter(p -> !proveedores.contains(p)).forEach(proveedores::add);
+        recalcularTextoBusqueda();
+        if (getVersion() != null) {
+            marcarModificada();
+        }
+    }
+
     public void etiquetar(Collection<Etiqueta> nuevas) {
         etiquetas.retainAll(nuevas);
         etiquetas.addAll(nuevas);
@@ -168,9 +182,10 @@ public class Producto extends EntidadBase {
     }
 
     private void recalcularTextoBusqueda() {
-        String todos = Stream.concat(codigos.stream().map(CodigoProducto::codigo),
-                presentaciones.stream().map(Presentacion::getCodigoBarras).filter(Objects::nonNull))
-                .collect(Collectors.joining(" "));
+        String todos = Stream.of(codigos.stream().map(CodigoProducto::codigo),
+                        presentaciones.stream().map(Presentacion::getCodigoBarras),
+                        proveedores.stream().map(ProductoProveedor::getCodigo))
+                .flatMap(Function.identity()).filter(Objects::nonNull).distinct().collect(Collectors.joining(" "));
         String texto = TextoBusqueda.de(sku, nombre, marca, todos);
         this.textoBusqueda = texto.length() > 1000 ? texto.substring(0, 1000) : texto;
     }
@@ -245,5 +260,9 @@ public class Producto extends EntidadBase {
 
     public List<Presentacion> getPresentaciones() {
         return List.copyOf(presentaciones);
+    }
+
+    public List<ProductoProveedor> getProveedores() {
+        return List.copyOf(proveedores);
     }
 }

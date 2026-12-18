@@ -5,17 +5,21 @@ import com.cobalion.pos.catalogo.internal.CatalogoDtos.CategoriaDto;
 import com.cobalion.pos.catalogo.internal.CatalogoDtos.PresentacionRequest;
 import com.cobalion.pos.catalogo.internal.CatalogoDtos.ProductoDetalle;
 import com.cobalion.pos.catalogo.internal.CatalogoDtos.ProductoFila;
+import com.cobalion.pos.catalogo.internal.CatalogoDtos.ProductoProveedorRequest;
 import com.cobalion.pos.catalogo.internal.CatalogoDtos.ProductoRequest;
 import com.cobalion.pos.catalogo.internal.CatalogoDtos.UnidadDto;
 import com.cobalion.pos.compartido.Pagina;
 import com.cobalion.pos.identidad.UsuarioAutenticado;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -25,6 +29,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 @Transactional(readOnly = true)
@@ -34,19 +39,24 @@ class CatalogoService {
     private final CategoriaRepository categorias;
     private final UnidadMedidaRepository unidades;
     private final EtiquetaRepository etiquetas;
+    private final ProveedorRepository proveedores;
     private final BusquedaProductos busqueda;
     private final Bitacora bitacora;
+    private final JsonMapper json;
     private final String prefijoSku;
 
     CatalogoService(ProductoRepository productos, CategoriaRepository categorias, UnidadMedidaRepository unidades,
-            EtiquetaRepository etiquetas, BusquedaProductos busqueda, Bitacora bitacora,
+            EtiquetaRepository etiquetas, ProveedorRepository proveedores, BusquedaProductos busqueda,
+            Bitacora bitacora, JsonMapper json,
             @Value("${app.catalogo.prefijo-sku:PRD}") String prefijoSku) {
         this.productos = productos;
         this.categorias = categorias;
         this.unidades = unidades;
         this.etiquetas = etiquetas;
+        this.proveedores = proveedores;
         this.busqueda = busqueda;
         this.bitacora = bitacora;
+        this.json = json;
         this.prefijoSku = prefijoSku;
     }
 
@@ -94,6 +104,7 @@ class CatalogoService {
                 "{\"sku\":\"%s\",\"precioMenudeo\":\"%s\"}".formatted(sku, p.getPrecioMenudeo()));
         registrarPreciosDePresentaciones(p, Map.of());
         registrarEtiquetas(p, Set.of());
+        registrarProveedores(p, Map.of());
         return ProductoDetalle.de(p, conCosto);
     }
 
@@ -109,6 +120,7 @@ class CatalogoService {
         BigDecimal mayoreoAntes = p.getPrecioMayoreo();
         BigDecimal desdeAntes = p.getMayoreoDesde();
         Set<Etiqueta> etiquetasAntes = p.getEtiquetas();
+        Map<UUID, CompraAProveedor> proveedoresAntes = compras(p);
         p.clasificar(unidad(req.unidadId()), req.claveSat());
         aplicar(p, req, conCosto);
         productos.flush();
@@ -121,6 +133,7 @@ class CatalogoService {
         }
         registrarEtiquetas(p, etiquetasAntes);
         registrarPreciosDePresentaciones(p, presentacionesAntes);
+        registrarProveedores(p, proveedoresAntes);
         return ProductoDetalle.de(p, conCosto);
     }
 
@@ -147,11 +160,13 @@ class CatalogoService {
                 .map(id -> etiquetas.findById(id).orElseThrow(() -> invalido("La etiqueta no existe"))).toList());
         p.reemplazarCodigos(codigos(req));
         p.reemplazarPresentaciones(presentaciones(p, req));
+        p.reemplazarProveedores(proveedores(p, req, conCosto));
     }
 
     /**
      * Un código no se repite dentro de su tipo y el de una presentación tampoco puede ser el de barras de un
-     * producto: lo que lee el escáner nunca debe ser ambiguo. Va antes de tocar la entidad porque las consultas
+     * producto: lo que lee el escáner nunca debe ser ambiguo. El del proveedor solo es único dentro de ese
+     * proveedor. Va antes de tocar la entidad porque las consultas
      * provocan un flush.
      */
     private void validarCodigos(ProductoRequest req, UUID productoId) {
@@ -179,6 +194,13 @@ class CatalogoService {
                 throw conflicto("El código de barras " + codigo + " ya está en otro producto");
             }
         }
+        for (ProductoProveedorRequest pr : lista(req.proveedores())) {
+            String codigo = codigoOpcional(pr.codigo());
+            if (codigo != null
+                    && productos.codigoDeProveedorEnOtroProducto(pr.proveedorId(), codigo, productoId)) {
+                throw conflicto("Ese proveedor ya usa el código " + codigo + " en otro producto");
+            }
+        }
     }
 
     private static List<CodigoProducto> codigos(ProductoRequest req) {
@@ -202,6 +224,31 @@ class CatalogoService {
         return resultado;
     }
 
+    private List<ProductoProveedor> proveedores(Producto p, ProductoRequest req, boolean conCosto) {
+        Map<UUID, ProductoProveedor> actuales = p.getProveedores().stream()
+                .collect(Collectors.toMap(pp -> pp.getProveedor().getId(), Function.identity()));
+        Map<UUID, ProductoProveedor> resultado = new LinkedHashMap<>();
+        for (ProductoProveedorRequest pr : lista(req.proveedores())) {
+            Proveedor proveedor = proveedores.findById(pr.proveedorId())
+                    .orElseThrow(() -> invalido("El proveedor no existe"));
+            UnidadMedida unidadCompra = unidad(pr.unidadCompraId());
+            exigirEnteroSiNoSeFracciona(p, pr.factorCompra(), "Lo que contiene la unidad de compra");
+            if (unidadCompra.getId().equals(p.getUnidad().getId())
+                    && pr.factorCompra().compareTo(BigDecimal.ONE) != 0) {
+                throw invalido("Si se compra en la misma unidad en que se vende, contiene 1");
+            }
+            ProductoProveedor compra = actuales.getOrDefault(proveedor.getId(), new ProductoProveedor(p, proveedor));
+            compra.definir(codigoOpcional(pr.codigo()), unidadCompra, pr.factorCompra());
+            if (conCosto) {
+                compra.cambiarCosto(pr.ultimoCosto());
+            }
+            if (resultado.put(proveedor.getId(), compra) != null) {
+                throw invalido("El proveedor '" + proveedor.getNombre() + "' está repetido");
+            }
+        }
+        return List.copyOf(resultado.values());
+    }
+
     private static void exigirEnteroSiNoSeFracciona(Producto p, BigDecimal cantidad, String que) {
         if (!p.getUnidad().isPermiteFraccion() && cantidad.stripTrailingZeros().scale() > 0) {
             throw invalido(que + " debe ser un número entero: " + p.getUnidad().getNombre()
@@ -223,8 +270,11 @@ class CatalogoService {
     }
 
     private static String codigoBarras(PresentacionRequest pr) {
-        return pr.codigoBarras() == null || pr.codigoBarras().isBlank() ? null
-                : CodigoProducto.limpiar(pr.codigoBarras());
+        return codigoOpcional(pr.codigoBarras());
+    }
+
+    private static String codigoOpcional(String codigo) {
+        return codigo == null || codigo.isBlank() ? null : CodigoProducto.limpiar(codigo);
     }
 
     private static <T> List<T> lista(List<T> valores) {
@@ -254,6 +304,34 @@ class CatalogoService {
                 bitacora.registrar("PRECIO_CAMBIADO", usuarioActual(), "producto", p.getId(),
                         "{\"sku\":\"%s\",\"presentacion\":\"%s\",\"precio\":[\"%s\",\"%s\"]}".formatted(p.getSku(),
                                 (nuevo == null ? viejo : nuevo).nombre(), precioViejo, precioNuevo));
+            }
+        }
+    }
+
+    /** Foto de un renglón de proveedor para la bitácora. */
+    private record CompraAProveedor(String proveedor, String codigo, String unidad, String factor, String costo) {
+    }
+
+    private static Map<UUID, CompraAProveedor> compras(Producto p) {
+        return p.getProveedores().stream().collect(Collectors.toMap(pp -> pp.getProveedor().getId(),
+                pp -> new CompraAProveedor(pp.getProveedor().getNombre(), pp.getCodigo(),
+                        pp.getUnidadCompra().getCodigo(), CatalogoDtos.cantidad(pp.getFactorCompra()),
+                        pp.getUltimoCosto() == null ? null : pp.getUltimoCosto().toPlainString())));
+    }
+
+    /** Altas, cambios (código, unidad o costo) y bajas de proveedores del producto. */
+    private void registrarProveedores(Producto p, Map<UUID, CompraAProveedor> antes) {
+        Map<UUID, CompraAProveedor> despues = compras(p);
+        Set<UUID> ids = new LinkedHashSet<>(antes.keySet());
+        ids.addAll(despues.keySet());
+        for (UUID id : ids) {
+            if (!Objects.equals(antes.get(id), despues.get(id))) {
+                Map<String, Object> detalle = new LinkedHashMap<>();
+                detalle.put("sku", p.getSku());
+                detalle.put("proveedorId", id);
+                detalle.put("cambio", Arrays.asList(antes.get(id), despues.get(id)));
+                bitacora.registrar("PROVEEDOR_DE_PRODUCTO_CAMBIADO", usuarioActual(), "producto", p.getId(),
+                        json.writeValueAsString(detalle));
             }
         }
     }

@@ -18,7 +18,8 @@ import org.springframework.stereotype.Component;
  * Búsqueda difusa de productos con pg_trgm sobre {@code texto_busqueda} (sku + nombre + marca + códigos,
  * en minúsculas y sin acentos). Cada palabra de la consulta debe aparecer tal cual o parecerse a una
  * palabra del producto ("rotomartio" encuentra "rotomartillo"). Si la consulta es exactamente un SKU o
- * un código (de barras, referencia, proveedor o de una presentación), solo se devuelve esa coincidencia.
+ * un código (de barras, referencia, de una presentación o de un proveedor), solo se devuelve esa coincidencia;
+ * dos proveedores pueden usar el mismo código y entonces salen sus productos.
  */
 @Component
 class BusquedaProductos {
@@ -52,7 +53,8 @@ class BusquedaProductos {
     private static final String COINCIDENCIA_EXACTA = """
              WHERE (upper(p.sku) = upper(:exacto)
                 OR p.id IN (SELECT producto_id FROM producto_codigo WHERE upper(codigo) = upper(:exacto))
-                OR p.id IN (SELECT producto_id FROM presentacion WHERE upper(codigo_barras) = upper(:exacto)))
+                OR p.id IN (SELECT producto_id FROM presentacion WHERE upper(codigo_barras) = upper(:exacto))
+                OR p.id IN (SELECT producto_id FROM producto_proveedor WHERE upper(codigo) = upper(:exacto)))
             """;
 
     private static final String PARTE_DE_REFERENCIA = """

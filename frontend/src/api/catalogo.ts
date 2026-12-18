@@ -23,7 +23,7 @@ export interface Categoria {
   nombre: string
 }
 
-export type TipoCodigo = 'BARRAS' | 'REFERENCIA' | 'PROVEEDOR'
+export type TipoCodigo = 'BARRAS' | 'REFERENCIA'
 
 export interface CodigoProducto {
   tipo: TipoCodigo
@@ -41,6 +41,17 @@ export interface Presentacion {
 }
 
 export type PresentacionRequest = Omit<Presentacion, 'id'> & { id: string | null }
+
+export interface ProductoProveedor {
+  proveedorId: string
+  /** Con el que factura el proveedor. */
+  codigo: string | null
+  unidadCompraId: string
+  /** Unidades base que trae la unidad de compra, como string ("100"). */
+  factorCompra: string
+  /** Sin IVA, por unidad de compra. null si no se conoce o el usuario no tiene COSTO_VER. */
+  ultimoCosto: string | null
+}
 
 export interface ProductoFila {
   id: string
@@ -87,6 +98,7 @@ export interface ProductoDetalle {
   presentaciones: Presentacion[]
   mayoreoDesde: string | null
   etiquetaIds: string[]
+  proveedores: ProductoProveedor[]
 }
 
 export interface ProductoRequest {
@@ -105,6 +117,7 @@ export interface ProductoRequest {
   /** Va junto con precioMayoreo o ninguno. */
   mayoreoDesde?: string | null
   etiquetaIds: string[]
+  proveedores: ProductoProveedor[]
   activo: boolean
   version?: number
 }

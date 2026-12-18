@@ -24,4 +24,11 @@ interface ProductoRepository extends JpaRepository<Producto, UUID> {
               AND (CAST(:productoId AS uuid) IS NULL OR producto_id <> CAST(:productoId AS uuid))
             """, nativeQuery = true)
     boolean codigoEnPresentacionDeOtroProducto(String codigo, UUID productoId);
+
+    @Query(value = """
+            SELECT count(*) > 0 FROM producto_proveedor
+            WHERE proveedor_id = :proveedorId AND upper(codigo) = upper(:codigo)
+              AND (CAST(:productoId AS uuid) IS NULL OR producto_id <> CAST(:productoId AS uuid))
+            """, nativeQuery = true)
+    boolean codigoDeProveedorEnOtroProducto(UUID proveedorId, String codigo, UUID productoId);
 }
