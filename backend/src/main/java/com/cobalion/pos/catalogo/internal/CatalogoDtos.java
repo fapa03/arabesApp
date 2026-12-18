@@ -2,6 +2,7 @@ package com.cobalion.pos.catalogo.internal;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -39,6 +40,22 @@ final class CatalogoDtos {
     record CategoriaRequest(@NotBlank @Size(max = 80) String nombre) {
     }
 
+    /** {@code porcentajeFactura} ("5", "7.5") es null si la etiqueta no cambia precios. */
+    record EtiquetaDto(UUID id, long version, String nombre, boolean activa, String porcentajeFactura) {
+
+        static EtiquetaDto de(Etiqueta e) {
+            return new EtiquetaDto(e.getId(), e.getVersion(), e.getNombre(), e.isActiva(),
+                    e.getPorcentajeFactura() == null ? null : cantidad(e.getPorcentajeFactura()));
+        }
+    }
+
+    record EtiquetaRequest(
+            @NotBlank @Size(max = 60) String nombre,
+            @DecimalMin("0.01") @DecimalMax("100") @Digits(integer = 3, fraction = 2) BigDecimal porcentajeFactura,
+            Boolean activa,
+            Long version) {
+    }
+
     record CodigoDto(@NotNull TipoCodigo tipo, @NotBlank @Size(max = 60) String codigo) {
     }
 
@@ -65,12 +82,14 @@ final class CatalogoDtos {
             @DecimalMin("0.00") @Digits(integer = 12, fraction = 2) BigDecimal precio) {
     }
 
-    /** Presentación cuyo código se escaneó. {@code precio} ya es el que se cobra (propio o base × factor). */
+    /** Presentación cuyo código se escaneó. {@code precio} ya es el que se cobra (propio o base × factor);
+     * {@code precioFactura}, el que se cobra si piden factura (null si no cambia). */
     record PresentacionEncontrada(
             UUID id,
             String unidad,
             String factor,
-            @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal precio) {
+            @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal precio,
+            @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal precioFactura) {
     }
 
     static String cantidad(BigDecimal valor) {
@@ -78,7 +97,8 @@ final class CatalogoDtos {
     }
 
     /** Fila del listado / resultado de búsqueda. {@code costo} es null si el usuario no tiene COSTO_VER;
-     * {@code presentacion} solo viene cuando se buscó su código de barras. */
+     * {@code presentacion} solo viene cuando se buscó su código de barras. {@code precioFactura} es null
+     * si el producto no sube al facturar. */
     record ProductoFila(
             UUID id,
             String sku,
@@ -90,16 +110,18 @@ final class CatalogoDtos {
             @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal precioMayoreo,
             @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal costo,
             boolean activo,
+            String mayoreoDesde,
+            @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal precioFactura,
             PresentacionEncontrada presentacion) {
 
         ProductoFila sinCosto() {
             return new ProductoFila(id, sku, nombre, marca, categoria, unidad, precioMenudeo, precioMayoreo, null,
-                    activo, presentacion);
+                    activo, mayoreoDesde, precioFactura, presentacion);
         }
 
         ProductoFila con(PresentacionEncontrada encontrada) {
             return new ProductoFila(id, sku, nombre, marca, categoria, unidad, precioMenudeo, precioMayoreo, costo,
-                    activo, encontrada);
+                    activo, mayoreoDesde, precioFactura, encontrada);
         }
     }
 
@@ -119,7 +141,9 @@ final class CatalogoDtos {
             @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal tasaIva,
             boolean activo,
             List<CodigoDto> codigos,
-            List<PresentacionDto> presentaciones) {
+            List<PresentacionDto> presentaciones,
+            String mayoreoDesde,
+            List<UUID> etiquetaIds) {
 
         static ProductoDetalle de(Producto p, boolean conCosto) {
             return new ProductoDetalle(p.getId(), p.getVersion() == null ? 0 : p.getVersion(), p.getSku(),
@@ -132,14 +156,17 @@ final class CatalogoDtos {
                             .map(c -> new CodigoDto(c.tipo(), c.codigo())).toList(),
                     p.getPresentaciones().stream()
                             .sorted(Comparator.comparing(Presentacion::getFactor))
-                            .map(PresentacionDto::de).toList());
+                            .map(PresentacionDto::de).toList(),
+                    p.getMayoreoDesde() == null ? null : cantidad(p.getMayoreoDesde()),
+                    p.getEtiquetas().stream().map(Etiqueta::getId).toList());
         }
     }
 
     /**
      * Alta o edición. En alta, si {@code sku} viene vacío se genera ({@code FER-000123}).
      * En edición, {@code version} es obligatoria (bloqueo optimista) y el SKU no cambia.
-     * {@code codigos} y {@code presentaciones} reemplazan a los que había.
+     * {@code codigos}, {@code presentaciones} y {@code etiquetaIds} reemplazan a los que había.
+     * {@code precioMayoreo} y {@code mayoreoDesde} van juntos o ninguno.
      */
     record ProductoRequest(
             @Pattern(regexp = "[A-Za-z0-9._-]{1,30}", message = "solo letras, números, punto, guion y guion bajo")
@@ -155,6 +182,8 @@ final class CatalogoDtos {
             @DecimalMin("0.00") @Digits(integer = 12, fraction = 2) BigDecimal costo,
             List<@NotNull @Valid CodigoDto> codigos,
             List<@NotNull @Valid PresentacionRequest> presentaciones,
+            @DecimalMin("0.001") @Digits(integer = 11, fraction = 3) BigDecimal mayoreoDesde,
+            List<@NotNull UUID> etiquetaIds,
             Boolean activo,
             Long version) {
     }

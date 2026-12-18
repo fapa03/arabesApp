@@ -33,16 +33,18 @@ class CatalogoService {
     private final ProductoRepository productos;
     private final CategoriaRepository categorias;
     private final UnidadMedidaRepository unidades;
+    private final EtiquetaRepository etiquetas;
     private final BusquedaProductos busqueda;
     private final Bitacora bitacora;
     private final String prefijoSku;
 
     CatalogoService(ProductoRepository productos, CategoriaRepository categorias, UnidadMedidaRepository unidades,
-            BusquedaProductos busqueda, Bitacora bitacora,
+            EtiquetaRepository etiquetas, BusquedaProductos busqueda, Bitacora bitacora,
             @Value("${app.catalogo.prefijo-sku:PRD}") String prefijoSku) {
         this.productos = productos;
         this.categorias = categorias;
         this.unidades = unidades;
+        this.etiquetas = etiquetas;
         this.busqueda = busqueda;
         this.bitacora = bitacora;
         this.prefijoSku = prefijoSku;
@@ -91,6 +93,7 @@ class CatalogoService {
         bitacora.registrar("PRODUCTO_CREADO", usuarioActual(), "producto", p.getId(),
                 "{\"sku\":\"%s\",\"precioMenudeo\":\"%s\"}".formatted(sku, p.getPrecioMenudeo()));
         registrarPreciosDePresentaciones(p, Map.of());
+        registrarEtiquetas(p, Set.of());
         return ProductoDetalle.de(p, conCosto);
     }
 
@@ -104,14 +107,19 @@ class CatalogoService {
         Map<UUID, PrecioPresentacion> presentacionesAntes = preciosDePresentaciones(p);
         BigDecimal menudeoAntes = p.getPrecioMenudeo();
         BigDecimal mayoreoAntes = p.getPrecioMayoreo();
+        BigDecimal desdeAntes = p.getMayoreoDesde();
+        Set<Etiqueta> etiquetasAntes = p.getEtiquetas();
         p.clasificar(unidad(req.unidadId()), req.claveSat());
         aplicar(p, req, conCosto);
         productos.flush();
-        if (!mismoMonto(menudeoAntes, p.getPrecioMenudeo()) || !mismoMonto(mayoreoAntes, p.getPrecioMayoreo())) {
+        if (!mismoMonto(menudeoAntes, p.getPrecioMenudeo()) || !mismoMonto(mayoreoAntes, p.getPrecioMayoreo())
+                || !mismoMonto(desdeAntes, p.getMayoreoDesde())) {
             bitacora.registrar("PRECIO_CAMBIADO", usuarioActual(), "producto", p.getId(),
-                    "{\"sku\":\"%s\",\"menudeo\":[\"%s\",\"%s\"],\"mayoreo\":[\"%s\",\"%s\"]}".formatted(
-                            p.getSku(), menudeoAntes, p.getPrecioMenudeo(), mayoreoAntes, p.getPrecioMayoreo()));
+                    "{\"sku\":\"%s\",\"menudeo\":[\"%s\",\"%s\"],\"mayoreo\":[\"%s\",\"%s\"],\"mayoreoDesde\":[\"%s\",\"%s\"]}".formatted(
+                            p.getSku(), menudeoAntes, p.getPrecioMenudeo(), mayoreoAntes, p.getPrecioMayoreo(),
+                            desdeAntes, p.getMayoreoDesde()));
         }
+        registrarEtiquetas(p, etiquetasAntes);
         registrarPreciosDePresentaciones(p, presentacionesAntes);
         return ProductoDetalle.de(p, conCosto);
     }
@@ -120,7 +128,13 @@ class CatalogoService {
         Categoria categoria = req.categoriaId() == null ? null
                 : categorias.findById(req.categoriaId()).orElseThrow(() -> invalido("La categoría no existe"));
         p.describir(req.nombre(), req.descripcion(), req.marca(), categoria);
-        p.cambiarPrecios(req.precioMenudeo(), req.precioMayoreo());
+        if ((req.precioMayoreo() == null) != (req.mayoreoDesde() == null)) {
+            throw invalido("Para el mayoreo captura el precio y a partir de cuántas unidades aplica");
+        }
+        if (req.mayoreoDesde() != null) {
+            exigirEnteroSiNoSeFracciona(p, req.mayoreoDesde(), "La cantidad mínima de mayoreo");
+        }
+        p.cambiarPrecios(req.precioMenudeo(), req.precioMayoreo(), req.mayoreoDesde());
         if (conCosto) {
             // Quien no puede ver el costo tampoco lo puede cambiar: se conserva el que había.
             p.cambiarCosto(req.costo());
@@ -128,6 +142,9 @@ class CatalogoService {
         if (req.activo() != null) {
             p.activar(req.activo());
         }
+        // De una en una: findAllById es una consulta y provocaría un flush a medio cambio.
+        p.etiquetar(lista(req.etiquetaIds()).stream().distinct()
+                .map(id -> etiquetas.findById(id).orElseThrow(() -> invalido("La etiqueta no existe"))).toList());
         p.reemplazarCodigos(codigos(req));
         p.reemplazarPresentaciones(presentaciones(p, req));
     }
@@ -178,13 +195,31 @@ class CatalogoService {
             if (presentacion == null) {
                 throw invalido("La presentación no existe en este producto");
             }
-            if (!p.getUnidad().isPermiteFraccion() && pr.factor().stripTrailingZeros().scale() > 0) {
-                throw invalido("El factor debe ser entero: " + p.getUnidad().getNombre() + " no se vende en fracciones");
-            }
+            exigirEnteroSiNoSeFracciona(p, pr.factor(), "El factor");
             presentacion.definir(unidad(pr.unidadId()), pr.factor(), codigoBarras(pr), pr.precio());
             resultado.add(presentacion);
         }
         return resultado;
+    }
+
+    private static void exigirEnteroSiNoSeFracciona(Producto p, BigDecimal cantidad, String que) {
+        if (!p.getUnidad().isPermiteFraccion() && cantidad.stripTrailingZeros().scale() > 0) {
+            throw invalido(que + " debe ser un número entero: " + p.getUnidad().getNombre()
+                    + " no se vende en fracciones");
+        }
+    }
+
+    /** Las etiquetas pueden cambiar el precio al facturar. Se guardan los ids: el nombre puede cambiar después. */
+    private void registrarEtiquetas(Producto p, Set<Etiqueta> antes) {
+        Set<Etiqueta> despues = p.getEtiquetas();
+        if (!antes.equals(despues)) {
+            bitacora.registrar("ETIQUETAS_DE_PRODUCTO_CAMBIADAS", usuarioActual(), "producto", p.getId(),
+                    "{\"sku\":\"%s\",\"antes\":[%s],\"despues\":[%s]}".formatted(p.getSku(), ids(antes), ids(despues)));
+        }
+    }
+
+    private static String ids(Set<Etiqueta> etiquetas) {
+        return etiquetas.stream().map(e -> "\"" + e.getId() + "\"").sorted().collect(Collectors.joining(","));
     }
 
     private static String codigoBarras(PresentacionRequest pr) {
