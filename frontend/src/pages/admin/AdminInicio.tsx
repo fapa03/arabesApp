@@ -23,6 +23,12 @@ const SECCIONES: Seccion[] = [
     ruta: '/admin/etiquetas',
     permiso: 'CATALOGO_ADMINISTRAR',
   },
+  {
+    titulo: 'Proveedores',
+    descripcion: 'A quién se le compra. Código y costo se capturan en cada producto.',
+    ruta: '/admin/proveedores',
+    permiso: 'CATALOGO_ADMINISTRAR',
+  },
   { titulo: 'Inventario', descripcion: 'Ubicaciones, existencias, movimientos y ajustes.', sprint: 'Sprint S2' },
   { titulo: 'Usuarios y roles', descripcion: 'Altas, permisos y PIN de autorización.', sprint: 'Pendiente S0' },
   { titulo: 'Dashboards', descripcion: 'Ventas del día, ticket promedio y métodos de pago.', sprint: 'Sprint S6' },

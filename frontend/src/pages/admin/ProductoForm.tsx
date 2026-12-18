@@ -9,8 +9,11 @@ import {
   type TipoCodigo,
 } from '../../api/catalogo'
 import { useEtiquetas } from '../../api/etiquetas'
+import { useProveedores } from '../../api/proveedores'
+import { aCompraRequest, aCompras } from './compras'
 import { aEditables, aRequest } from './presentaciones'
 import { PresentacionesEditor } from './PresentacionesEditor'
+import { ProveedoresEditor } from './ProveedoresEditor'
 
 const entrada =
   'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-200 focus:outline-none'
@@ -50,6 +53,7 @@ export function ProductoForm({
   const { data: unidades = [] } = useUnidades()
   const { data: categorias = [] } = useCategorias()
   const { data: etiquetas = [] } = useEtiquetas()
+  const { data: proveedores = [] } = useProveedores()
   const crearCategoria = useCrearCategoria()
   const guardar = useGuardarProducto()
 
@@ -72,7 +76,7 @@ export function ProductoForm({
       .join('\n')
   const [barras, setBarras] = useState(() => codigosDe('BARRAS'))
   const [referencias, setReferencias] = useState(() => codigosDe('REFERENCIA'))
-  const [deProveedor, setDeProveedor] = useState(() => codigosDe('PROVEEDOR'))
+  const [compras, setCompras] = useState(() => aCompras(inicial))
   const [presentaciones, setPresentaciones] = useState(() => aEditables(inicial))
   const [activo, setActivo] = useState(inicial?.activo ?? true)
   const [nuevaCategoria, setNuevaCategoria] = useState<string | null>(null)
@@ -102,11 +106,8 @@ export function ProductoForm({
         mayoreoDesde: vacioANulo(mayoreoDesde),
         etiquetaIds,
         costo: veCosto ? vacioANulo(costo) : undefined,
-        codigos: [
-          ...aCodigos('BARRAS', barras),
-          ...aCodigos('REFERENCIA', referencias),
-          ...aCodigos('PROVEEDOR', deProveedor),
-        ],
+        codigos: [...aCodigos('BARRAS', barras), ...aCodigos('REFERENCIA', referencias)],
+        proveedores: compras.map((c) => aCompraRequest(c, unidadElegida, veCosto)),
         presentaciones: presentaciones.map(aRequest),
         activo,
         version: inicial?.version,
@@ -286,6 +287,15 @@ export function ProductoForm({
           unidadBase={unidad}
         />
 
+        <ProveedoresEditor
+          valor={compras}
+          onCambio={setCompras}
+          proveedores={proveedores}
+          unidades={unidades}
+          unidadBase={unidad}
+          veCosto={veCosto}
+        />
+
         <div className="grid grid-cols-2 gap-3">
           <Campo etiqueta="Códigos de barras" ayuda="Uno por línea. Puedes escanearlos aquí.">
             <textarea
@@ -301,14 +311,6 @@ export function ProductoForm({
               rows={3}
               value={referencias}
               onChange={(e) => setReferencias(e.target.value)}
-            />
-          </Campo>
-          <Campo etiqueta="Códigos del proveedor" ayuda="Uno por línea, como vienen en su factura.">
-            <textarea
-              className={`${entrada} font-mono`}
-              rows={2}
-              value={deProveedor}
-              onChange={(e) => setDeProveedor(e.target.value)}
             />
           </Campo>
           <Campo etiqueta="Clave SAT de producto" ayuda="8 dígitos. Vacío = 01010101 (no existe en el catálogo).">

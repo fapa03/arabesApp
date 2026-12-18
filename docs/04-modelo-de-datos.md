@@ -29,6 +29,7 @@ Ubicación: `backend/src/main/resources/db/migration/`. Nombre: `V{n}__{modulo_o
 | `V4__catalogo.sql` | `unidad_medida` (11 sembradas con clave SAT, ids fijos `...0201`–`...0211`), `categoria`, secuencia `producto_sku_seq`, `producto`, `producto_codigo_barras`; índice GIN trigram sobre `producto.texto_busqueda` |
 | `V5__catalogo_codigos_presentaciones.sql` | `producto_codigo` con tipo (reemplaza a `producto_codigo_barras`, con sus datos), `presentacion`, unidades `PAR`, `BOLSA`, `HORA`, `SERV` (ids `...0212`–`...0215`) |
 | `V6__catalogo_mayoreo_etiquetas.sql` | `producto.mayoreo_desde`, `etiqueta`, `producto_etiqueta`, `regla_precio` |
+| `V7__catalogo_proveedores.sql` | `proveedor`, `producto_proveedor`; `producto_codigo` deja de tener tipo `PROVEEDOR` (los que había pasan a `REFERENCIA`) |
 
 Reglas:
 - **Nunca editar una migración ya aplicada** en `main`. Siempre una nueva.
@@ -48,11 +49,13 @@ erDiagram
   AUDITORIA }o--o| USUARIO : "usuario_id (sin FK)"
   PRODUCTO }o--|| UNIDAD_MEDIDA : "se vende en"
   PRODUCTO }o--o| CATEGORIA : ""
-  PRODUCTO ||--o{ PRODUCTO_CODIGO : "barras / referencia / proveedor"
+  PRODUCTO ||--o{ PRODUCTO_CODIGO : "barras / referencia"
   PRODUCTO ||--o{ PRESENTACION : "caja de 100"
   PRESENTACION }o--|| UNIDAD_MEDIDA : ""
   PRODUCTO }o--o{ ETIQUETA : "producto_etiqueta"
   ETIQUETA ||--o| REGLA_PRECIO : "+% al facturar"
+  PRODUCTO ||--o{ PRODUCTO_PROVEEDOR : "código, unidad y costo"
+  PRODUCTO_PROVEEDOR }o--|| PROVEEDOR : ""
 ```
 
 ### Catálogo (V4)
@@ -79,6 +82,13 @@ erDiagram
 - **`regla_precio.porcentaje_factura`**: una por etiqueta, mayor a 0 y hasta 100. Solo cuentan las etiquetas activas; con varias
   se usa el porcentaje más alto. Se aplica al precio público y al de las presentaciones, redondeado a centavos.
 
+### Proveedores (V7, D-33)
+- **`proveedor`**: nombre único sin distinguir mayúsculas; RFC opcional y único, salvo los genéricos del SAT.
+- **`producto_proveedor`**: un renglón por producto y proveedor. `codigo` es único **dentro de cada proveedor**: dos pueden usar
+  la misma clave y entonces la búsqueda devuelve ambos productos.
+- **`factor_compra`**: unidades base que trae la unidad de compra (caja de 100 m = 100); 1 si se compra como se vende.
+- **`ultimo_costo`**: sin IVA y **por unidad de compra**. Es independiente de `producto.costo`, que va por unidad base.
+
 ## Modelo objetivo (núcleo de la Fase 1–2)
 
 ```mermaid
@@ -86,7 +96,6 @@ erDiagram
   SUCURSAL ||--o{ ALMACEN : tiene
   ALMACEN ||--o{ UBICACION : tiene
   PRODUCTO ||--o{ CODIGO_BARRAS : tiene
-  PRODUCTO ||--o{ PRODUCTO_PROVEEDOR : "código del proveedor"
   PRODUCTO ||--o{ EXISTENCIA : "saldo por ubicación"
   UBICACION ||--o{ EXISTENCIA : contiene
   PRODUCTO ||--o{ MOVIMIENTO_INV : registra

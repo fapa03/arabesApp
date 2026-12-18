@@ -207,8 +207,8 @@ class CatalogoIntegrationTests {
                 {"nombre":"Cable uso rudo VQX","unidadId":"%s","precioMenudeo":"30","codigos":[
                   {"tipo":"BARRAS","codigo":"7507777000011"},
                   {"tipo":"REFERENCIA","codigo":" P727  / 46050 / CAB-8N "},
-                  {"tipo":"PROVEEDOR","codigo":"PROV-VQX-1"},
-                  {"tipo":"PROVEEDOR","codigo":"prov-vqx-1"}]}
+                  {"tipo":"REFERENCIA","codigo":"PROV-VQX-1"},
+                  {"tipo":"REFERENCIA","codigo":"prov-vqx-1"}]}
                 """.formatted(METRO));
         String sku = JsonPath.read(json, "$.sku");
         assertThat((Integer) JsonPath.read(json, "$.codigos.length()")).isEqualTo(3);
@@ -238,7 +238,7 @@ class CatalogoIntegrationTests {
         guardar(post("/api/productos"), producto.formatted("Conector C", PIEZA, "REFERENCIA", "r1-a / 88123 / con-a"))
                 .andExpect(status().isConflict());
         // El mismo texto en otro tipo sí se permite.
-        crear(producto.formatted("Conector D", PIEZA, "PROVEEDOR", "R1-A / 88123 / CON-A"));
+        crear(producto.formatted("Conector D", PIEZA, "BARRAS", "R1-A / 88123 / CON-A"));
     }
 
     @Test
@@ -437,6 +437,134 @@ class CatalogoIntegrationTests {
         guardar(put("/api/etiquetas/" + id), cambio).andExpect(status().isConflict());
 
         mvc.perform(get("/api/etiquetas").with(user("vendedor").authorities(() -> "PRODUCTO_CONSULTAR")))
+                .andExpect(status().isForbidden());
+    }
+
+    private String crearProveedor(String nombre, String rfc) throws Exception {
+        return JsonPath.read(guardar(post("/api/proveedores"), """
+                {"nombre":"%s","rfc":%s}
+                """.formatted(nombre, rfc)).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+    }
+
+    private static String compra(String proveedor, String codigo, String unidad, String factor, String costo) {
+        return """
+                {"proveedorId":"%s","codigo":"%s","unidadCompraId":"%s","factorCompra":%s,"ultimoCosto":%s}
+                """.formatted(proveedor, codigo, unidad, factor, costo);
+    }
+
+    @Test
+    void dosProveedoresPuedenUsarLaMismaClavePeroUnoNoLaRepite() throws Exception {
+        String uno = crearProveedor("Mayorista Uno", "null");
+        String dos = crearProveedor("Mayorista Dos", "null");
+        String producto = """
+                {"nombre":"%s","unidadId":"%s","precioMenudeo":"16.50","proveedores":[%s]}
+                """;
+        String json = crear(producto.formatted("Alambre comprado por caja", METRO,
+                compra(uno, " KX-100 ", CAJA, "100", "\"1080\"") + "," + compra(dos, "KX-200", METRO, "1", "11.2")));
+        // En orden alfabético: "Mayorista Dos" va primero.
+        assertThat((String) JsonPath.read(json, "$.proveedores[0].codigo")).isEqualTo("KX-200");
+        assertThat((String) JsonPath.read(json, "$.proveedores[1].codigo")).isEqualTo("KX-100");
+        assertThat((String) JsonPath.read(json, "$.proveedores[1].factorCompra")).isEqualTo("100");
+        assertThat((String) JsonPath.read(json, "$.proveedores[1].ultimoCosto")).isEqualTo("1080.00");
+
+        buscar("kx-100").andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.elementos[0].nombre").value("Alambre comprado por caja"));
+
+        guardar(post("/api/productos"), producto.formatted("Choca", METRO, compra(uno, "kx-100", METRO, "1", "1")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Ese proveedor ya usa el código kx-100 en otro producto"));
+        crear(producto.formatted("Otro producto, otra casa", METRO, compra(dos, "KX-100", METRO, "1", "null")));
+        buscar("KX-100").andExpect(jsonPath("$.total").value(2));
+    }
+
+    @Test
+    void cambiarProveedoresSubeLaVersionYQuedaEnBitacora() throws Exception {
+        String uno = crearProveedor("Casa \\\"Uno\\\"", "null");
+        String dos = crearProveedor("Casa Dos", "null");
+        String producto = """
+                {"nombre":"Bisagra prueba proveedor","unidadId":"%s","precioMenudeo":"20","version":%d,"proveedores":[%s]}
+                """;
+        String json = crear(producto.formatted(PIEZA, 0, compra(uno, "B1", CAJA, "12", "90")));
+        String id = JsonPath.read(json, "$.id");
+        String url = "/api/productos/" + id;
+
+        // Solo cambia el costo.
+        String cambio = producto.formatted(PIEZA, 0, compra(uno, "B1", CAJA, "12", "96"));
+        guardar(put(url), cambio).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.proveedores[0].ultimoCosto").value("96.00"));
+        guardar(put(url), cambio).andExpect(status().isConflict());
+        // Sale uno y entra otro con el mismo código; guardar lo mismo otra vez no agrega nada a la bitácora.
+        guardar(put(url), producto.formatted(PIEZA, 1, compra(dos, "B1", PIEZA, "1", "8"))).andExpect(status().isOk());
+        guardar(put(url), producto.formatted(PIEZA, 2, compra(dos, "B1", PIEZA, "1", "8"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.proveedores.length()").value(1))
+                .andExpect(jsonPath("$.proveedores[0].proveedorId").value(dos));
+
+        // Alta, cambio de costo, baja y alta.
+        assertThat(jdbc.queryForObject("""
+                select count(*) from auditoria
+                where accion = 'PROVEEDOR_DE_PRODUCTO_CAMBIADO' and entidad_id = ?::uuid
+                """, Integer.class, id)).isEqualTo(4);
+        assertThat(jdbc.queryForObject("""
+                select count(*) from auditoria where entidad_id = ?::uuid
+                  and detalle #>> '{cambio,0,costo}' = '90.00' and detalle #>> '{cambio,1,costo}' = '96.00'
+                """, Integer.class, id)).isEqualTo(1);
+    }
+
+    @Test
+    void sinCostoVerElCostoDelProveedorNoSeVeNiSePierde() throws Exception {
+        String proveedor = crearProveedor("Costo reservado", "null");
+        String producto = """
+                {"nombre":"Cerradura reservada","unidadId":"%s","precioMenudeo":"300","version":0,"proveedores":[%s]}
+                """;
+        String id = JsonPath.read(crear(producto.formatted(PIEZA, compra(proveedor, "CR-1", PIEZA, "1", "210"))), "$.id");
+
+        mvc.perform(put("/api/productos/" + id).with(csrf())
+                        .with(user("capturista").authorities(() -> "CATALOGO_ADMINISTRAR"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(producto.formatted(PIEZA, compra(proveedor, "CR-2", PIEZA, "1", "1"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.proveedores[0].ultimoCosto").value(nullValue()));
+        mvc.perform(get("/api/productos/" + id).session(admin))
+                .andExpect(jsonPath("$.proveedores[0].codigo").value("CR-2"))
+                .andExpect(jsonPath("$.proveedores[0].ultimoCosto").value("210.00"));
+    }
+
+    @Test
+    void laUnidadDeCompraYElProveedorSeValidan() throws Exception {
+        String proveedor = crearProveedor("Valida compra", "null");
+        String producto = """
+                {"nombre":"Compra mala","unidadId":"%s","precioMenudeo":"1","proveedores":[%s]}
+                """;
+        for (String mala : List.of(
+                compra(proveedor, "", CAJA, "0", "1"),
+                compra(proveedor, "", CAJA, "2.5", "1"),
+                compra(proveedor, "", PIEZA, "10", "1"),
+                compra(proveedor, "", CAJA, "10", "-1"),
+                compra(PIEZA, "", CAJA, "10", "1"),
+                compra(proveedor, "A", CAJA, "10", "1") + "," + compra(proveedor, "B", PIEZA, "1", "1"))) {
+            guardar(post("/api/productos"), producto.formatted(PIEZA, mala)).andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void losProveedoresValidanNombreRfcVersionYPermiso() throws Exception {
+        String id = crearProveedor("Ferretera Única", "\"fun010101ab1\"");
+        guardar(post("/api/proveedores"), "{\"nombre\":\"FERRETERA ÚNICA\"}").andExpect(status().isConflict());
+        guardar(post("/api/proveedores"), "{\"nombre\":\"Otra\",\"rfc\":\"FUN010101AB1\"}")
+                .andExpect(status().isConflict());
+        guardar(post("/api/proveedores"), "{\"nombre\":\"Otra\",\"rfc\":\"FUN01\"}")
+                .andExpect(status().isBadRequest());
+        // El RFC genérico de extranjeros sí se repite.
+        crearProveedor("Importadora A", "\"XEXX010101000\"");
+        crearProveedor("Importadora B", "\"XEXX010101000\"");
+
+        String cambio = "{\"nombre\":\"Ferretera Única\",\"rfc\":\"FUN010101AB1\",\"activo\":false,\"version\":0}";
+        guardar(put("/api/proveedores/" + id), cambio).andExpect(status().isOk())
+                .andExpect(jsonPath("$.rfc").value("FUN010101AB1")).andExpect(jsonPath("$.activo").value(false));
+        guardar(put("/api/proveedores/" + id), cambio).andExpect(status().isConflict());
+
+        mvc.perform(get("/api/proveedores").with(user("vendedor").authorities(() -> "PRODUCTO_CONSULTAR")))
                 .andExpect(status().isForbidden());
     }
 }

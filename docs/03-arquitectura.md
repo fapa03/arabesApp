@@ -77,9 +77,9 @@ com.cobalion.pos
 | `identidad` | Usuarios, roles, permisos, sesiones, terminales registradas | 1 | 🟡 (faltan PIN, 2FA, terminales) |
 | `organizacion` | Empresa, sucursales, almacenes, cajas, series de folios | 1 | 🟡 (solo sucursales) |
 | `auditoria` | Bitácora inmutable | 1 | ✅ |
-| `catalogo` | Productos, categorías, unidades, códigos de barras, precios, imágenes | 1 | ⬜ S1 |
+| `catalogo` | Productos, categorías, unidades, códigos, precios, proveedores (D-33), imágenes | 1 | 🟡 S1 (faltan imágenes) |
 | `inventario` | Ubicaciones, existencias, movimientos, ajustes, conteos, mínimos y máximos | 1 | ⬜ S2 |
-| `compras` | Proveedores, órdenes de compra, recepciones, importación de XML | 1 | ⬜ S5 |
+| `compras` | Órdenes de compra, recepciones, importación de XML | 1 | ⬜ S5 |
 | `ventas` | Notas, carrito, cola de caja, cobros, cancelaciones, devoluciones, cortes | 1 | ⬜ S3–S4 |
 | `facturacion` | CFDI (ingreso, global, egreso, complemento de pago) vía PAC | 1 básica / 2 | ⬜ S6 |
 | `clientes` | Registro, datos fiscales, convenios, personas autorizadas | 1 básico / 2 | ⬜ |
