@@ -91,13 +91,14 @@ class CatalogoIntegrationTests {
     }
 
     @Test
-    void elCodigoDeBarrasExactoSaleHastaArriba() throws Exception {
+    void elCodigoDeBarrasOSkuExactoDevuelveSoloEseProducto() throws Exception {
         String json = crear("""
                 {"nombre":"Candado de latón 40 mm","unidadId":"%s","precioMenudeo":"159","codigosBarras":["7509999000123"]}
                 """.formatted(PIEZA));
         String sku = JsonPath.read(json, "$.sku");
 
         mvc.perform(get("/api/productos").param("q", "7509999000123").session(admin))
+                .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.elementos[0].sku").value(sku));
         mvc.perform(get("/api/productos").param("q", sku.toLowerCase()).session(admin))
                 .andExpect(jsonPath("$.elementos[0].sku").value(sku));
@@ -174,6 +175,14 @@ class CatalogoIntegrationTests {
     void enDevHayCatalogoDeEjemploYUnidadesConClaveSat() throws Exception {
         mvc.perform(get("/api/productos").param("q", "cemento").session(admin))
                 .andExpect(jsonPath("$.elementos[0].sku").value(matchesPattern("FER-\\d{6}")));
+        // Errores de ortografía típicos: s/z/c, letras de menos.
+        mvc.perform(get("/api/productos").param("q", "pinsa electrisista").session(admin))
+                .andExpect(jsonPath("$.elementos[0].nombre").value("Pinza de electricista 8\""));
+        mvc.perform(get("/api/productos").param("q", "cemnto").session(admin))
+                .andExpect(jsonPath("$.elementos[0].nombre").value("Cemento gris 50 kg"));
+        // Sin ruido: "cable" no es "ajustable" y "12" no es parte de un código de barras.
+        mvc.perform(get("/api/productos").param("q", "cable 12").session(admin))
+                .andExpect(jsonPath("$.total").value(2));
         mvc.perform(get("/api/unidades").session(admin))
                 .andExpect(jsonPath("$[?(@.codigo == 'PZA')].claveSat").value("H87"));
     }

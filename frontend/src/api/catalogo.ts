@@ -1,0 +1,132 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api } from './client'
+
+// Tipos del API del catálogo. El dinero viaja como string con 2 decimales ("125.50").
+
+export interface Pagina<T> {
+  elementos: T[]
+  total: number
+  pagina: number
+  tamano: number
+}
+
+export interface Unidad {
+  id: string
+  codigo: string
+  nombre: string
+  claveSat: string
+  permiteFraccion: boolean
+}
+
+export interface Categoria {
+  id: string
+  nombre: string
+}
+
+export interface ProductoFila {
+  id: string
+  sku: string
+  nombre: string
+  marca: string | null
+  categoria: string | null
+  unidad: string
+  precioMenudeo: string
+  precioMayoreo: string | null
+  /** null si el usuario no tiene COSTO_VER. */
+  costo: string | null
+  activo: boolean
+}
+
+export interface ProductoDetalle {
+  id: string
+  version: number
+  sku: string
+  nombre: string
+  descripcion: string | null
+  marca: string | null
+  categoriaId: string | null
+  unidadId: string
+  claveSat: string
+  precioMenudeo: string
+  precioMayoreo: string | null
+  costo: string | null
+  tasaIva: string
+  activo: boolean
+  codigosBarras: string[]
+}
+
+export interface ProductoRequest {
+  sku?: string | null
+  nombre: string
+  descripcion?: string | null
+  marca?: string | null
+  categoriaId?: string | null
+  unidadId: string
+  claveSat?: string | null
+  precioMenudeo: string
+  precioMayoreo?: string | null
+  costo?: string | null
+  codigosBarras: string[]
+  activo: boolean
+  version?: number
+}
+
+export interface FiltroProductos {
+  q: string
+  incluirInactivos?: boolean
+  pagina?: number
+  tamano?: number
+}
+
+export function useProductos({ q, incluirInactivos = false, pagina = 0, tamano = 50 }: FiltroProductos) {
+  const params = new URLSearchParams({
+    q,
+    incluirInactivos: String(incluirInactivos),
+    pagina: String(pagina),
+    tamano: String(tamano),
+  })
+  return useQuery({
+    queryKey: ['productos', { q, incluirInactivos, pagina, tamano }],
+    queryFn: () => api<Pagina<ProductoFila>>(`/api/productos?${params}`),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useProducto(id: string | null) {
+  return useQuery({
+    queryKey: ['producto', id],
+    queryFn: () => api<ProductoDetalle>(`/api/productos/${id}`),
+    enabled: !!id,
+  })
+}
+
+export function useUnidades() {
+  return useQuery({ queryKey: ['unidades'], queryFn: () => api<Unidad[]>('/api/unidades'), staleTime: Infinity })
+}
+
+export function useCategorias() {
+  return useQuery({ queryKey: ['categorias'], queryFn: () => api<Categoria[]>('/api/categorias') })
+}
+
+export function useCrearCategoria() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (nombre: string) =>
+      api<Categoria>('/api/categorias', { method: 'POST', body: JSON.stringify({ nombre }) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['categorias'] }),
+  })
+}
+
+export function useGuardarProducto() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: string | null; datos: ProductoRequest }) =>
+      id
+        ? api<ProductoDetalle>(`/api/productos/${id}`, { method: 'PUT', body: JSON.stringify(datos) })
+        : api<ProductoDetalle>('/api/productos', { method: 'POST', body: JSON.stringify(datos) }),
+    onSuccess: (producto) => {
+      qc.setQueryData(['producto', producto.id], producto)
+      return qc.invalidateQueries({ queryKey: ['productos'] })
+    },
+  })
+}

@@ -2,7 +2,10 @@ import { Navigate, Route, Routes } from 'react-router'
 import { rutaInicial, useSesion } from './auth/sesion'
 import { RequiereSesion } from './components/RequiereSesion'
 import { Login } from './pages/Login'
-import { Admin, Caja, Mostrador, PantallaCliente } from './pages/Pantallas'
+import { AdminInicio } from './pages/admin/AdminInicio'
+import { Catalogo } from './pages/admin/Catalogo'
+import { Mostrador } from './pages/Mostrador'
+import { Caja, PantallaCliente } from './pages/Pantallas'
 
 function Inicio() {
   const { data: sesion, isPending } = useSesion()
@@ -15,8 +18,11 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route element={<RequiereSesion />}>
-        <Route path="/admin" element={<Admin />} />
+        <Route path="/admin" element={<AdminInicio />} />
         <Route path="/pantalla" element={<PantallaCliente />} />
+      </Route>
+      <Route element={<RequiereSesion permiso="CATALOGO_ADMINISTRAR" />}>
+        <Route path="/admin/catalogo" element={<Catalogo />} />
       </Route>
       <Route element={<RequiereSesion permiso="NOTA_CREAR" />}>
         <Route path="/mostrador" element={<Mostrador />} />

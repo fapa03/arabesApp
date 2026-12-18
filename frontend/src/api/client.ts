@@ -39,8 +39,18 @@ export async function api<T>(ruta: string, init: RequestInit = {}): Promise<T> {
 
   const res = await fetch(ruta, { ...init, headers, credentials: 'same-origin' })
   if (!res.ok) {
-    throw new ApiError(res.status, `${metodo} ${ruta} → ${res.status}`)
+    throw new ApiError(res.status, await mensajeDeError(res, `${metodo} ${ruta} → ${res.status}`))
   }
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
+}
+
+/** El backend responde errores como ProblemDetail (application/problem+json) con el mensaje en `detail`. */
+async function mensajeDeError(res: Response, porDefecto: string): Promise<string> {
+  try {
+    const cuerpo = (await res.json()) as { detail?: string }
+    return cuerpo.detail || porDefecto
+  } catch {
+    return porDefecto
+  }
 }

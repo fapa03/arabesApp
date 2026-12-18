@@ -16,29 +16,9 @@ function Pendiente({ titulo, sprint, descripcion }: { titulo: string; sprint: st
   )
 }
 
-export function Mostrador() {
-  return (
-    <Pendiente
-      titulo="Mostrador"
-      sprint="Sprint S3"
-      descripcion="Búsqueda de productos, carrito y envío de la nota a caja. Se diseña primero en Figma con los vendedores."
-    />
-  )
-}
-
 export function Caja() {
   return (
     <Pendiente titulo="Caja" sprint="Sprint S4" descripcion="Cola de notas, cobro, pago mixto, ticket y corte de caja." />
-  )
-}
-
-export function Admin() {
-  return (
-    <Pendiente
-      titulo="Administración"
-      sprint="Sprints S1–S2"
-      descripcion="Catálogo, inventario, usuarios y roles. Después: dashboards."
-    />
   )
 }
 
