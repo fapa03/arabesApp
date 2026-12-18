@@ -4,12 +4,14 @@ POS/ERP de Cobalion para Arabes Ferretería (Los Mochis). Reemplaza Odoo. Equipo
 part-time. Escribe todo (código de dominio, docs, commits, respuestas) **en español**.
 
 ## Al empezar cada sesión
-1. Lee `docs/01-estado-actual.md` y la entrada más reciente de `docs/bitacora.md`.
+1. Lee `docs/01-estado-actual.md`, la entrada más reciente de `docs/bitacora.md` y `docs/tablero.md`.
+   Si hay notas sin procesar en `docs/00-inbox/`, avísalo.
 2. `git fetch --all --prune`, `git status` y `gh pr list` para ver ramas y PRs abiertos.
 3. El índice completo de la documentación está en `docs/README.md`.
 
 ## Al cerrar cada sesión
-Actualiza `docs/01-estado-actual.md` y agrega una entrada en `docs/bitacora.md` (más reciente arriba), en el mismo PR.
+Actualiza `docs/01-estado-actual.md` y `docs/tablero.md`, y agrega una entrada en `docs/bitacora.md` (más reciente
+arriba), en el mismo PR.
 
 ## Git (Claude tiene el control del día a día)
 - Trabaja en ramas `feat/`, `fix/`, `docs/`, `chore/`. **Nunca commit directo a `main`.**
@@ -48,6 +50,15 @@ cd frontend && npm run lint && npm run build
 - Nada específico de Arabes en el código: el producto se revende a otras ferreterías (configuración en BD).
 - Nada de secretos en el repo. Nada comercial (precios, contratos) en el repo: vive en el vault privado `ProyectoArabes`.
 
-## Documentación
-`docs/` es la fuente de verdad técnica: estado, roadmap, arquitectura, modelo de datos, módulos funcionales,
-seguridad, continuidad, migración, entorno, flujo de trabajo, convenciones y decisiones.
+## Documentación (`docs/`, también bóveda de Obsidian)
+- El **código** dice cómo funciona hoy; `docs/` dice **por qué** y **qué reglas de negocio** cumplir. No documentes lo
+  que el código ya dice ni micro-cambios.
+- `docs/` incluye las reglas de negocio de la app de Arabes. Lo comercial de Cobalion (precios, contratos, estrategia)
+  vive en el vault `ProyectoArabes`: no lo leas ni lo copies salvo que te lo pidan.
+- **Inbox** (`docs/00-inbox/`): material crudo del cliente. Al procesarlo: reglas → `05-modulos-funcionales.md` (o el
+  doc del tema), decisiones → ADR, pendientes → `tablero.md`; marca la nota como procesada.
+- **Decisiones:** una línea en `12-decisiones.md`; las grandes además `docs/decisiones/ADR-0XX-*.md` con la plantilla.
+  Nunca reescribas una decisión: crea otra que la reemplace y marca la vieja como obsoleta.
+- **Formato:** enlaces Markdown `[texto](ruta.md)` (nunca `[[wikilinks]]`), diagramas `mermaid`, frontmatter solo en
+  ADRs y documentos de módulo.
+- Datos exportados del cliente (CSV de Odoo, etc.) **nunca** se suben al repo.

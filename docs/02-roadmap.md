@@ -29,7 +29,7 @@ Después de la Fase 1, Odoo queda solo para las facturas de clientes a crédito 
 ### Detalle por sprint
 
 #### S0 — Base técnica
-Ver la lista de pendientes en [01 Estado actual](01-estado-actual.md#pendiente-del-sprint-s0).
+Ver los pendientes en el [Tablero](tablero.md).
 
 #### S1 — Catálogo
 - Módulo `catalogo`: producto (con variantes opcionales, compatible con Shopify), categoría, unidad de medida
@@ -45,7 +45,7 @@ Ver la lista de pendientes en [01 Estado actual](01-estado-actual.md#pendiente-d
 múltiples, precios menudeo/mayoreo, costo protegido, clave SAT, SKU `FER-000123`, búsqueda difusa, pantalla de admin
 (tabla simple, sin TanStack Table todavía) y consulta de precios en `/mostrador`.
 ⬜ Falta: presentaciones con factor de conversión (caja de 100 → pieza), código por proveedor (va con S5),
-imágenes, importación desde Odoo, desactivar/renombrar categorías.
+imágenes, importación desde Odoo, desactivar/renombrar categorías. Modelo completo en [ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md).
 
 #### S2 — Inventario
 - Ubicaciones jerárquicas `Sucursal > Almacén > Zona > Ubicación` (`C-2`, `E-3`, `PATIO-ARENA`).

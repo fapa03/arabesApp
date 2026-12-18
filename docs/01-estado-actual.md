@@ -1,11 +1,12 @@
 # 01 · Estado actual
 
-*Última actualización: 17 dic 2026.* Actualiza este archivo al cerrar cada sesión.
+*Última actualización: 18 dic 2026.* Actualiza este archivo al cerrar cada sesión.
 
 ## Resumen en una línea
 
-**S1 (catálogo) adelantado y en PR** (`feat/catalogo`): alta/edición de productos, búsqueda tolerante a errores y
-consulta de precios en el mostrador, ya demostrables. S0 sigue con pendientes (PIN, 2FA, protección de `main`…).
+**S1 (catálogo) básico ya está en `main`** y se puede demostrar. Se analizó el primer export de Odoo y se propuso el
+modelo completo de productos y precios ([ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md)); sigue
+implementarlo (V5–V7) y el importador. Pendientes en el [Tablero](tablero.md).
 
 ## Dónde está cada cosa
 
@@ -14,18 +15,17 @@ consulta de precios en el mostrador, ya demostrables. S0 sigue con pendientes (P
 | Código | https://github.com/fapa03/arabesApp (privado) |
 | Rama principal | `main` (protegida por flujo de PR; ver [10](10-flujo-de-trabajo.md)) |
 | CI | GitHub Actions → `.github/workflows/ci.yml` |
-| Documentos comerciales y contratos | Vault Obsidian `ProyectoArabes` (no está en este repo) |
-| Plan de aplicación original (v1.1) | Vault: `Plan de aplicacion - Cobalion x Arabes.md`. Esta carpeta `docs/` lo reemplaza para todo lo técnico |
+| Negocio de Cobalion (estrategia, precios, contratos) | Vault Obsidian `ProyectoArabes` (no está en este repo) |
+| Plan de aplicación original (v1.1) | Archivado en el vault (`_Archivo/`). `docs/` lo reemplaza |
+| Pendientes | [Tablero](tablero.md) |
 
 ## Pull Requests abiertos
 
-| PR | Rama | Estado | Qué falta |
-|---|---|---|---|
-| #1 | `fix/mvnw-ejecutable` | CI ✅ | Merge. Arregla el CI de `main`: `mvnw` no tenía permiso de ejecución |
-| #2 | `docs/documentacion` | CI ✅ | Merge. Documentación + `CLAUDE.md`. Está encima del #1 |
-| (nuevo) | `feat/catalogo` | Ver PR | Catálogo S1. Está encima del #2: **hacer merge en orden #1 → #2 → catálogo** |
+| PR | Rama | Qué trae |
+|---|---|---|
+| (nuevo) | `docs/obsidian-boveda` | `docs/` como bóveda de Obsidian, inbox, ADR-028, tablero, hallazgos del export de Odoo |
 
-> **Ojo:** el CI de `main` está en **rojo** hasta que se haga merge del PR #1.
+Integrados: #1 (CI), #2 (documentación), #3 (catálogo S1), el 18 dic 2026. CI de `main` en verde.
 
 ## Qué está construido (Sprint S0)
 
@@ -77,8 +77,7 @@ consulta de precios en el mostrador, ya demostrables. S0 sigue con pendientes (P
   exacto devuelve solo ese producto. Ver D-25.
 - ✅ Alta y cambios de precio quedan en la bitácora. Edición con bloqueo optimista (409 si alguien más guardó antes).
 - ✅ Perfil `dev`: 44 productos de ejemplo para demos.
-- ⬜ Presentaciones con factor (caja → pieza), imágenes, importación desde Odoo, código por proveedor (S5),
-  TanStack Table, administrar categorías (renombrar/desactivar), cuándo aplica el precio de mayoreo (S3).
+- ⬜ Lo que falta está en [ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md) y en el [Tablero](tablero.md).
 
 ## Demo que se puede hacer hoy
 
@@ -86,25 +85,12 @@ consulta de precios en el mostrador, ya demostrables. S0 sigue con pendientes (P
 2. Entrar con `admin/admin` → **Admin → Catálogo**: buscar, editar un precio, dar de alta un producto.
 3. **Mostrador**: consulta de precios; escribir con errores o pegar un código de barras (`7501206600014`).
 
-## Pendiente del Sprint S0
+## Pendientes
 
-Según el plan, S0 incluye además:
-
-- [ ] Merge del PR #1 (CI de `main` en verde)
-- [ ] Protección de la rama `main` en GitHub (PR obligatorio + CI verde)
-- [ ] Invitar a Jesús como colaborador
-- [ ] Activar Dependabot y Secret scanning
-- [ ] **Prototipo en Figma** de mostrador, pantalla del cliente y caja, **validado con los vendedores** (bloquea S3)
-- [ ] Login con **PIN** en terminales compartidas (cambiar de vendedor sin cerrar el POS)
-- [ ] **2FA (TOTP)** obligatorio para Admin y Gerente
-- [ ] Sesiones persistentes (Spring Session JDBC) para que un despliegue no cierre las sesiones
-- [ ] Generar el cliente TypeScript desde el OpenAPI (orval u openapi-typescript)
-- [ ] shadcn/ui como base de componentes
-- [ ] Cuenta en el PAC (Facturapi) con ambiente de pruebas
-- [ ] Cuenta AWS + solicitud de AWS Activate
+Viven en el [Tablero](tablero.md) (por hacer / esperando a alguien / hecho) para no duplicarlos aquí.
 
 ## Siguiente paso inmediato
 
-1. Antonio revisa y hace merge de #1 → #2 → catálogo.
-2. Terminar S1: presentaciones con factor de conversión e **importación desde Odoo** (necesita un export de prueba).
-3. O, si se prefiere demo de venta antes: arrancar el carrito del mostrador (S3) sobre la consulta de precios.
+1. Jesús revisa [ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md).
+2. V5: códigos con tipo, unidades nuevas y presentaciones; luego V6 (listas de precios) y V7 (proveedores).
+3. Importador de Odoo (`migracion/`): corrida de prueba con reporte y carga en la base local.

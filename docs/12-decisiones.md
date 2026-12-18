@@ -1,7 +1,10 @@
 # 12 · Decisiones
 
-Registro de decisiones de arquitectura y alcance (estilo ADR). Agrega las nuevas al final con fecha y motivo.
-Para cambiar una decisión, no la borres: agrega una nueva que la reemplace.
+Índice de decisiones de arquitectura y alcance (estilo ADR), una línea por decisión.
+- Las decisiones **chicas** viven solo en esta tabla.
+- Las **grandes** (cambian el modelo de datos, varios módulos o el alcance) tienen además su archivo en
+  [decisiones/](decisiones/) con contexto, alternativas y consecuencias. Usa la [plantilla](decisiones/plantilla-adr.md).
+- Nunca se borra ni se reescribe una decisión: se agrega una nueva que la reemplace y la vieja se marca como obsoleta.
 
 ## Tomadas
 
@@ -35,6 +38,13 @@ Para cambiar una decisión, no la borres: agrega una nueva que la reemplace.
 | D-26 | 17 dic 2026 | **Errores del API como ProblemDetail** (`application/problem+json`, mensaje en `detail`) | Estándar de Spring; el frontend muestra `detail` tal cual | Formato propio |
 | D-27 | 17 dic 2026 | **Por ahora se permite lo específico de Arabes** (nombre en pantalla, prefijo `FER`, datos demo) | Prioridad: demo funcional para Arabes. Se generaliza después, de preferencia vía configuración | Generalizar desde ya |
 
+## Propuestas (en revisión)
+
+| # | Fecha | Decisión | Estado | Detalle |
+|---|---|---|---|---|
+| D-28 | 18 dic 2026 | **Modelo de productos, presentaciones, listas de precios e inventario**; "FACTURADO" pasa de producto duplicado a lista de precios | Aprobada por Antonio; falta Jesús | [ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md) |
+| D-29 | 18 dic 2026 | **Documentación como bóveda de Obsidian** en `docs/` con enlaces Markdown (no `[[wikilinks]]`), inbox, ADRs en archivo y tablero Kanban. El vault `ProyectoArabes` queda solo para el negocio de Cobalion | Aceptada | [README](README.md#obsidian) |
+
 ## Pendientes
 
 ### Técnicas (bloquean algo del código)
@@ -43,7 +53,7 @@ Para cambiar una decisión, no la borres: agrega una nueva que la reemplace.
 | ¿Experiencia con AWS o arrancar con **Lightsail**? | Infra de staging/producción | Lightsail si nadie tiene experiencia con AWS |
 | ¿Las **compras simples** (OC + recepción) van en la Fase 1? | S5 | Sí: si no, el inventario vive en dos sistemas |
 | ¿Mover a Docker de WSL en lugar de Docker Desktop? | Nada (comodidad) | Solo si Docker Desktop estorba |
-| ¿Renombrar el código interno de `pos` a otro nombre? | Nada | Si se hace, que sea antes de S1 |
+| ¿Renombrar el código interno de `pos` a otro nombre? | Nada | S1 ya empezó: cada sprint cuesta más. Recomendación: dejar `pos` |
 
 ### De negocio (se deciden en el vault, impactan el alcance)
 - Opción de precio de la Fase 1 y si la Fase 1.1 se cobra aparte.
@@ -52,7 +62,7 @@ Para cambiar una decisión, no la borres: agrega una nueva que la reemplace.
 ### Preguntas para el kick off / Fase 0 que afectan el código
 - [ ] ¿Quién hace hoy la **factura global** y cada cuánto?
 - [ ] ¿Truper factura con el **código de producto** en el XML? Pedir un XML de ejemplo.
-- [ ] ¿Cuántos productos tienen **clave SAT** en Odoo?
+- [x] ¿Cuántos productos tienen **clave SAT** en Odoo? → 2,572 de 2,727 ([08](08-migracion-odoo.md))
 - [ ] ¿Usan el **CRM** de Odoo? ¿Para qué?
 - [ ] ¿Hacen **cotizaciones** a contratistas? ¿Cómo hoy?
 - [ ] ¿Los choferes **cobran contra entrega**?
@@ -60,6 +70,6 @@ Para cambiar una decisión, no la borres: agrega una nueva que la reemplace.
 - [ ] Hardware por puesto: PC, ¿segundo monitor?, escáner, impresora de tickets (modelo), cajón.
 - [ ] ¿Permiten vender con **existencia negativa**?
 - [ ] ¿Venden por **unidades distintas**? Lista de casos.
-- [ ] ¿Cuántos tickets por día y ticket promedio? ¿Cuántos SKUs?
+- [ ] ¿Cuántos tickets por día y ticket promedio? (SKUs: 2,727 en Odoo)
 - [ ] ¿Las compras a Truper llegan con orden de compra?
 - [ ] ¿Cómo timbran hoy y con qué PAC?
