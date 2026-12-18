@@ -5,8 +5,8 @@
 ## Resumen en una línea
 
 **S1 (catálogo) básico ya está en `main`** y se puede demostrar. Se analizó el primer export de Odoo y se propuso el
-modelo completo de productos y precios ([ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md)); sigue
-implementarlo (V5–V7) y el importador. Pendientes en el [Tablero](tablero.md).
+modelo completo de productos y precios ([ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md), aceptada);
+sigue implementarlo (V5–V7) y el importador. Pendientes en el [Tablero](tablero.md).
 
 ## Dónde está cada cosa
 
@@ -23,9 +23,9 @@ implementarlo (V5–V7) y el importador. Pendientes en el [Tablero](tablero.md).
 
 | PR | Rama | Qué trae |
 |---|---|---|
-| (nuevo) | `docs/obsidian-boveda` | `docs/` como bóveda de Obsidian, inbox, ADR-028, tablero, hallazgos del export de Odoo |
+| (nuevo) | `docs/adr-028-aceptada` | ADR-028 aceptada con Facturado = etiqueta +% y mayoreo por producto |
 
-Integrados: #1 (CI), #2 (documentación), #3 (catálogo S1), el 18 dic 2026. CI de `main` en verde.
+Integrados: #1 (CI), #2 (documentación), #3 (catálogo S1), #4 (bóveda de Obsidian). CI de `main` en verde.
 
 ## Qué está construido (Sprint S0)
 
@@ -91,6 +91,5 @@ Viven en el [Tablero](tablero.md) (por hacer / esperando a alguien / hecho) para
 
 ## Siguiente paso inmediato
 
-1. Jesús revisa [ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md).
-2. V5: códigos con tipo, unidades nuevas y presentaciones; luego V6 (listas de precios) y V7 (proveedores).
-3. Importador de Odoo (`migracion/`): corrida de prueba con reporte y carga en la base local.
+1. V5: códigos con tipo, unidades nuevas y presentaciones; luego V6 (mayoreo por producto + etiquetas con +% al facturar) y V7 (proveedores).
+2. Importador de Odoo (`migracion/`): corrida de prueba con reporte y carga en la base local. Necesita un export nuevo (el anterior se borró).

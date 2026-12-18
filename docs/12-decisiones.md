@@ -37,13 +37,13 @@
 | D-25 | 17 dic 2026 | **Búsqueda**: columna `texto_busqueda` normalizada en Java (minúsculas, sin acentos, fonética del español: z/ce/ci→s, v→b, ll→y, h muda) + `pg_trgm` `strict_word_similarity` ≥ 0.45. SKU o código exacto devuelve solo ese producto; palabras con números se comparan completas | "pinsa electrisista" → "Pinza de electricista", sin ruido de códigos | `unaccent` en BD (no es inmutable, no se puede indexar), búsqueda externa (Elastic/Meili) |
 | D-26 | 17 dic 2026 | **Errores del API como ProblemDetail** (`application/problem+json`, mensaje en `detail`) | Estándar de Spring; el frontend muestra `detail` tal cual | Formato propio |
 | D-27 | 17 dic 2026 | **Por ahora se permite lo específico de Arabes** (nombre en pantalla, prefijo `FER`, datos demo) | Prioridad: demo funcional para Arabes. Se generaliza después, de preferencia vía configuración | Generalizar desde ya |
+| D-28 | 18 dic 2026 | **Modelo de productos, presentaciones, precios e inventario** ([ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md)): códigos con tipo, presentaciones, mayoreo por producto con cantidad mínima, "FACTURADO" como etiqueta con +% | Corrige los parches de Odoo (duplicados por proveedor y por "FACTURADO") | Copiar Odoo o Shopify; listas de precios completas |
+| D-29 | 18 dic 2026 | **Documentación como bóveda de Obsidian** en `docs/`: enlaces Markdown (no `[[wikilinks]]`), inbox, ADRs en archivo y tablero Kanban. `ProyectoArabes` queda solo para el negocio de Cobalion | Visualizar sin romper GitHub ni mezclar lo comercial | `docs/` dentro del vault de negocio |
+| D-30 | 18 dic 2026 | **Antonio lidera**: sus aprobaciones bastan para aceptar ADRs y avanzar; la revisión de Jesús no es requisito | Velocidad con un equipo part-time | Aprobación de ambos socios |
 
 ## Propuestas (en revisión)
 
-| # | Fecha | Decisión | Estado | Detalle |
-|---|---|---|---|---|
-| D-28 | 18 dic 2026 | **Modelo de productos, presentaciones, listas de precios e inventario**; "FACTURADO" pasa de producto duplicado a lista de precios | Aprobada por Antonio; falta Jesús | [ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md) |
-| D-29 | 18 dic 2026 | **Documentación como bóveda de Obsidian** en `docs/` con enlaces Markdown (no `[[wikilinks]]`), inbox, ADRs en archivo y tablero Kanban. El vault `ProyectoArabes` queda solo para el negocio de Cobalion | Aceptada | [README](README.md#obsidian) |
+Ninguna por ahora.
 
 ## Pendientes
 
