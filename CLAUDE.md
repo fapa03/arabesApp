@@ -31,7 +31,8 @@ cd frontend && npm run lint && npm run build
 ```
 
 ## Trampas del entorno (Windows)
-- Si `java -version` no es 25, exporta `JAVA_HOME` al JDK 25 antes de `./mvnw`
+- `./mvnw` usa `JAVA_HOME`, no el `java` del PATH: aunque `java -version` diga 25, si falla con
+  `Unsupported major.minor version`, exporta `JAVA_HOME` al JDK 25
   (Git Bash: `export JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-25.0.5.10002-hotspot"`; ajusta la carpeta).
 - Docker Desktop puede no estar corriendo: sin él fallan las pruebas y el compose. El usuario prefiere **lazydocker** como interfaz.
 - Si `gh` no está en el `PATH` de la sesión: `"/c/Program Files/GitHub CLI/gh.exe"`.

@@ -53,7 +53,10 @@ com.cobalion.pos.<modulo>/
 - DTOs como `record` (nunca exponer entidades).
 - Validación con `jakarta.validation` (`@Valid`, `@NotBlank`).
 - Seguridad por permiso: `@PreAuthorize("hasAuthority('PERMISO')")`.
-- Dinero como `BigDecimal` serializado como string o número con 2 decimales (definir en S1).
+- Dinero como `BigDecimal` serializado como **string con 2 decimales** (`@JsonFormat(shape = STRING)`), ver D-22.
+  En el frontend se trata como string y solo se convierte a número para mostrarlo (`lib/formato.ts`).
+- Errores con `ResponseStatusException(status, "mensaje para el usuario")`: salen como ProblemDetail con el
+  mensaje en `detail`, y `api()` del frontend lo pone en `error.message`.
 
 ### Pruebas
 - Integración con `@SpringBootTest` + `@Import(TestcontainersConfiguration.class)` (Postgres 17 real).

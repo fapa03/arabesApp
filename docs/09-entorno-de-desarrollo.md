@@ -37,6 +37,12 @@ export JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-25.0.5.10002-hotspot"
 ```
 `./mvnw` usa `JAVA_HOME`; no importa qué `java` esté primero en el `PATH`.
 
+### Nota sobre `spring-boot:run`
+- Al detener `./mvnw spring-boot:run` matando solo el proceso de Maven, el `java` hijo puede quedar vivo con el
+  puerto 8080 ocupado ("Port 8080 was already in use"). Búscalo con
+  `Get-NetTCPConnection -LocalPort 8080 -State Listen` (PowerShell) y detén ese PID.
+- En el perfil `dev` se carga un **catálogo de ejemplo** (44 productos) si la tabla `producto` está vacía.
+
 ### Nota sobre Docker
 - Docker Desktop **no arranca solo** en la laptop de trabajo: ábrelo antes de correr pruebas o el compose.
   Si se instaló por usuario está en `%LOCALAPPDATA%\Programs\DockerDesktop\Docker Desktop.exe`.
