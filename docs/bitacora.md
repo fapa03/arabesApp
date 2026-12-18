@@ -11,6 +11,29 @@ Una entrada por sesión de trabajo, **la más reciente arriba**. Formato:
 
 ---
 
+## 2026-12-18 · laptop de trabajo · Antonio + Claude Code
+
+**Hecho:**
+- Merge de #1, #2 y #3 (en ese orden, con merge commit); CI de `main` en verde; ramas borradas.
+- Antonio exportó los productos de Odoo (2,727). Análisis en [08](08-migracion-odoo.md#primer-export-de-productos-dic-2026):
+  precios sin IVA, 216 productos basura, referencias con 3 códigos, proveedor dentro de la categoría, duplicados por
+  proveedor, pares "FACTURADO". El CSV **no** se sube (excluido en `.git/info/exclude`).
+- Respuestas del cliente (referencia de etiqueta, FACTURADO, Grupo familia vacío) → inbox y procesadas.
+- Propuesta de modelo estándar de productos, presentaciones, listas de precios e inventario: **ADR-028** (Antonio de
+  acuerdo; falta Jesús).
+- Documentación: `docs/` como bóveda de Obsidian (enlaces Markdown, `.obsidian/app.json` compartido), `00-inbox/`,
+  `decisiones/` con plantilla y ADR completas, `tablero.md` (Kanban) en lugar del checklist de S0, frontmatter solo en
+  ADRs y módulos, reglas nuevas en `CLAUDE.md`.
+- Vault `ProyectoArabes` depurado: queda solo el negocio de Cobalion (`Inicio.md`); lo técnico y obsoleto a `_Archivo/`;
+  se borró `build/` (salida de Maven que había caído ahí).
+- El sistema cerró el `npm run dev` por poca memoria (no fue el proyecto).
+
+**Quedó pendiente:** revisión de ADR-028 por Jesús; V5–V7 e importador.
+
+**Siguiente sesión:** V5 (códigos con tipo, unidades nuevas, presentaciones).
+
+---
+
 ## 2026-12-17 · laptop de trabajo · Antonio + Claude Code
 
 **Hecho:**

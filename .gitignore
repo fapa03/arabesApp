@@ -13,3 +13,7 @@ Thumbs.db
 # Salidas de build
 build/
 target/
+
+# Obsidian: solo se comparte la configuración básica de la bóveda docs/
+docs/.obsidian/*
+!docs/.obsidian/app.json

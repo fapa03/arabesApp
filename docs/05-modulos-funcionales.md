@@ -1,3 +1,10 @@
+---
+tipo: modulos
+estado: vigente
+modulo: todos
+ultima_revision: 2026-12-18
+---
+
 # 05 · Módulos funcionales
 
 Qué tiene que hacer el sistema, módulo por módulo. Los "casos" (caso 2, 3...) son los problemas que Arabes
@@ -106,10 +113,21 @@ por convenio y total. Sin venta: promociones o logo. Ventana aparte en pantalla 
 4. **Ubicación destino** sugerida.
 5. **Beta 2:** artículos desconocidos o sin OC (línea "sin producto" que el gerente da de alta).
 
-### SKU y códigos
+### Catálogo: códigos, unidades y precios (S1) · ver [ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md)
 - **SKU interno** estable (`FER-000123`).
-- **Varios códigos de barras** por producto (fabricante, caja, interno impreso).
-- **Códigos del proveedor** en tabla aparte.
+- **Códigos con tipo**, todos buscables por coincidencia exacta como el escáner:
+  - *Barras*: varios por producto (fabricante, caja, interno impreso).
+  - *Referencia*: la clave que trae la **etiqueta** del producto, p. ej. `P727 / 46050 / CAB-8N`. Los vendedores la
+    usan para buscar; también se busca por cada una de sus partes.
+  - *Proveedor*: el código con el que factura el proveedor (para leer su XML en S5).
+- **Unidad base + presentaciones**: el inventario se cuenta en la unidad base; una presentación (caja de 100 m) tiene
+  factor, código y precio propios.
+- **Listas de precios** con IVA: *Público*, *Mayoreo* (desde cierta cantidad) y *Facturado*.
+- **Regla "Facturado"**: hoy en Odoo hay productos duplicados con la etiqueta "FACTURADO" y precio más alto, y el
+  vendedor escoge uno u otro según si el cliente pide factura. En el sistema nuevo **es un solo producto**: la nota se
+  marca *"Requiere factura"* y se recalcula con la lista Facturado.
+- **Proveedor, categoría y marca son cosas distintas**: un producto puede tener varios proveedores, cada uno con su
+  costo y su código.
 - **Clave SAT de producto y de unidad** desde la Fase 1 (obligatorias para facturar).
 - Impresión de **etiquetas** de código y precio para anaquel.
 

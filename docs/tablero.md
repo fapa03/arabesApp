@@ -1,0 +1,39 @@
+---
+kanban-plugin: board
+---
+
+## Por hacer
+
+- [ ] **S1** V5: códigos con tipo, unidades Par/Bolsa/Servicio, presentaciones ([ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md))
+- [ ] **S1** V6: listas de precios (Público, Mayoreo, Facturado)
+- [ ] **S1** V7: proveedores por producto
+- [ ] **S1** Importador de Odoo (`migracion/`): corrida de prueba con reporte, luego carga local
+- [ ] **S1** Imágenes de producto
+- [ ] **S1** TanStack Table en el catálogo
+- [ ] **S0** Login con PIN en terminales compartidas
+- [ ] **S0** 2FA (TOTP) para Admin y Gerente
+- [ ] **S0** Sesiones persistentes (Spring Session JDBC)
+- [ ] **S0** Cliente TypeScript generado desde OpenAPI
+- [ ] **S0** shadcn/ui como base de componentes
+
+## Esperando a alguien
+
+- [ ] **Jesús** Revisar y aceptar ADR-028
+- [ ] **Antonio** Proteger `main` en GitHub (PR obligatorio + CI verde) y activar borrado automático de ramas
+- [ ] **Antonio** Invitar a Jesús como colaborador; activar Dependabot y Secret scanning
+- [ ] **Antonio** Prototipo en Figma (mostrador, pantalla del cliente, caja) validado con vendedores (bloquea S3)
+- [ ] **Cliente** Confirmar con su contador la política de precio al facturar
+- [ ] **Cobalion** Cuenta en Facturapi (sandbox) y cuenta AWS + AWS Activate
+
+## Hecho
+
+- [x] S0 base: backend modular, login, permisos, auditoría, CI
+- [x] S1 catálogo básico: productos, búsqueda difusa, admin y consulta de precios (PR #3)
+- [x] Primer export de productos de Odoo analizado
+- [x] `docs/` como bóveda de Obsidian, inbox y ADRs en archivo
+
+%% kanban:settings
+```
+{"kanban-plugin":"board","list-collapse":[false,false,false]}
+```
+%%

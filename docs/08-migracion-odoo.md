@@ -1,3 +1,10 @@
+---
+tipo: flujo
+estado: en-curso
+modulo: migracion
+ultima_revision: 2026-12-18
+---
+
 # 08 · Migración desde Odoo
 
 ## Qué se extrae
@@ -31,10 +38,35 @@
    (o desde el siguiente número de Odoo si lo prefieren).
 6. **Operación en paralelo** 1 semana: se vende en Cobalion y el gerente compara contra Odoo.
 
+## Primer export de productos (dic 2026)
+
+Export desde la interfaz de Odoo (*Inventario → Productos → Exportar*, CSV en `cp1252`). **El archivo no se sube al
+repo**: contiene costos y precios. Campos: ID, Nombre, Referencia interna, Código de barras, Precio de venta, Costo,
+Unidad de medida, UdM de compra, Tipo de producto, Activo, Se puede vender, Impuestos del cliente, Categoría de UNSPSC,
+Categoría del producto.
+
+### Hallazgos (2,727 productos, todos activos)
+| Tema | Hallazgo | Qué se hace al importar |
+|---|---|---|
+| IDs | Únicos | → `legacy_odoo_id` |
+| Códigos de barras | 1,815, **ninguno repetido**; casi todos EAN-13; 3 no numéricos | Tipo *barras*; los no numéricos al reporte |
+| Precios | **Sin IVA** en Odoo (× 1.16 dan pesos cerrados en 1,780 casos) | Precio × 1.16 redondeado a centavos (D-23) |
+| Productos basura | 216 con nombre `,` `"` `*` `0` `....`, casi todos con precio 0 o 1 | **No se importan**; van al reporte |
+| Referencia interna | 938 con 3 partes (`P727 / 46050 / CAB-8N`): es la clave de la etiqueta | Código tipo *referencia* (completa y por partes) |
+| Categoría | 3 niveles: `Ferreteria / <marca o proveedor> / <categoría>`; 358 en "All" | Categoría = 3er nivel; 2º nivel → marca si es marca conocida |
+| Duplicados por proveedor | El mismo producto existe por cada proveedor (ej. codo CPVC 3/4") | Reporte de posibles duplicados → se funden con `producto_proveedor` |
+| "FACTURADO" | Pares "X" / "X FACTURADO" con precio distinto | Se funden: lista de precios *Facturado* ([ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md)) |
+| Unidades | Unidades, m, kg, m³, Bolsa, Juego, Set, Par, Caja, Saco, Horas. UdM de compra = UdM de venta siempre | Faltan Par, Bolsa y Servicio (V5). Casos como cable "por caja" con precio por metro → presentaciones |
+| Costo > precio | 22 casos (mayoría por la unidad mal capturada) | Al reporte |
+| Clave SAT (UNSPSC) | 2,572 con clave; 155 vacías | Se toma el código numérico |
+| No vendibles | 87 ("Se puede vender" = falso; 41 sin contar basura) | Se importan **inactivos** |
+| Nombres | 410 con espacios de más; 5 referencias repetidas | Se limpian / al reporte |
+| "Grupo familia" | Vacío en todos | No se usa; el producto padre se arma por nombre |
+
 ## Datos por confirmar en la Fase 0
 
-- [ ] ¿Cuántos SKUs hay y cómo se codifican? ¿Tienen código de barras?
-- [ ] ¿Cuántos productos tienen **clave SAT** capturada?
-- [ ] ¿Venden por unidades distintas? Lista de los casos (pieza/caja/millar, m³/bulto).
+- [x] ¿Cuántos SKUs hay y cómo se codifican? ¿Tienen código de barras? → 2,727; ver hallazgos arriba
+- [x] ¿Cuántos productos tienen **clave SAT** capturada? → 2,572 de 2,727
+- [ ] ¿Venden por unidades distintas? Lista de los casos (pieza/caja/millar, m³/bulto). *Odoo no lo refleja: la UdM de compra siempre es igual a la de venta*
 - [ ] ¿Quién tiene acceso administrador a la BD de Odoo?
 - [ ] ¿Usan el CRM de Odoo? ¿Para qué?
