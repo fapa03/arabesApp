@@ -28,6 +28,12 @@ Para cambiar una decisión, no la borres: agrega una nueva que la reemplace.
 | D-19 | 30 nov 2026 | Repo **`fapa03/arabesApp`**; el código interno conserva el nombre `pos` | Decisión del equipo; renombrar después cuesta poco en el repo y mucho en el código | `cobalion-erp` |
 | D-20 | 30 nov 2026 | **Claude Code maneja git del día a día** (ramas, commits, push, PRs) pero **no hace merge** | Mantener la revisión cruzada humana | — |
 | D-21 | 30 nov 2026 | Documentación técnica en `docs/` dentro del repo; lo comercial queda fuera | Retomar en cualquier máquina; el repo puede ir a escrow | Solo en el vault |
+| D-22 | 17 dic 2026 | **Dinero en JSON como string con 2 decimales** (`"125.50"`); al recibir se acepta string o número | JavaScript no redondea si nunca lo convierte a float para calcular | Número JSON |
+| D-23 | 17 dic 2026 | **Precios de venta con IVA incluido**; el costo se guarda sin IVA. `tasa_iva` por producto (0.16 por defecto) | Así se ven y se cobran en mostrador; el CFDI desglosa a partir de la tasa | Precios sin IVA |
+| D-24 | 17 dic 2026 | **Cada `producto` es una unidad vendible** (= variante de Shopify). Agrupar variantes en un producto padre será una columna nullable después | El POS vende SKUs; agrupar no cambia ventas ni inventario | Tabla `producto_variante` desde S1 |
+| D-25 | 17 dic 2026 | **Búsqueda**: columna `texto_busqueda` normalizada en Java (minúsculas, sin acentos, fonética del español: z/ce/ci→s, v→b, ll→y, h muda) + `pg_trgm` `strict_word_similarity` ≥ 0.45. SKU o código exacto devuelve solo ese producto; palabras con números se comparan completas | "pinsa electrisista" → "Pinza de electricista", sin ruido de códigos | `unaccent` en BD (no es inmutable, no se puede indexar), búsqueda externa (Elastic/Meili) |
+| D-26 | 17 dic 2026 | **Errores del API como ProblemDetail** (`application/problem+json`, mensaje en `detail`) | Estándar de Spring; el frontend muestra `detail` tal cual | Formato propio |
+| D-27 | 17 dic 2026 | **Por ahora se permite lo específico de Arabes** (nombre en pantalla, prefijo `FER`, datos demo) | Prioridad: demo funcional para Arabes. Se generaliza después, de preferencia vía configuración | Generalizar desde ya |
 
 ## Pendientes
 
@@ -37,7 +43,6 @@ Para cambiar una decisión, no la borres: agrega una nueva que la reemplace.
 | ¿Experiencia con AWS o arrancar con **Lightsail**? | Infra de staging/producción | Lightsail si nadie tiene experiencia con AWS |
 | ¿Las **compras simples** (OC + recepción) van en la Fase 1? | S5 | Sí: si no, el inventario vive en dos sistemas |
 | ¿Mover a Docker de WSL en lugar de Docker Desktop? | Nada (comodidad) | Solo si Docker Desktop estorba |
-| Formato de dinero en JSON (string vs número) | S1 | String con 2 decimales para evitar redondeos en JS |
 | ¿Renombrar el código interno de `pos` a otro nombre? | Nada | Si se hace, que sea antes de S1 |
 
 ### De negocio (se deciden en el vault, impactan el alcance)

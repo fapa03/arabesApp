@@ -26,6 +26,7 @@ Ubicación: `backend/src/main/resources/db/migration/`. Nombre: `V{n}__{modulo_o
 | `V1__organizacion.sql` | Extensión `pg_trgm`; tabla `sucursal`; sucursal `MATRIZ` sembrada (id fijo `0193f2a0-0000-7000-8000-000000000001`) |
 | `V2__identidad.sql` | `rol`, `rol_permiso`, `usuario` (username único sin distinguir mayúsculas), `usuario_rol`, `usuario_sucursal`; 7 roles sembrados con sus permisos |
 | `V3__auditoria.sql` | `auditoria` (bitácora) + trigger `tr_auditoria_inmutable` que bloquea UPDATE/DELETE |
+| `V4__catalogo.sql` | `unidad_medida` (11 sembradas con clave SAT, ids fijos `...0201`–`...0211`), `categoria`, secuencia `producto_sku_seq`, `producto`, `producto_codigo_barras`; índice GIN trigram sobre `producto.texto_busqueda` |
 
 Reglas:
 - **Nunca editar una migración ya aplicada** en `main`. Siempre una nueva.
@@ -43,7 +44,20 @@ erDiagram
   ROL ||--o{ USUARIO_ROL : ""
   ROL ||--o{ ROL_PERMISO : ""
   AUDITORIA }o--o| USUARIO : "usuario_id (sin FK)"
+  PRODUCTO }o--|| UNIDAD_MEDIDA : "se vende en"
+  PRODUCTO }o--o| CATEGORIA : ""
+  PRODUCTO ||--o{ PRODUCTO_CODIGO_BARRAS : tiene
 ```
+
+### Catálogo (V4)
+| Columna de `producto` | Detalle |
+|---|---|
+| `sku` | Único. Se genera `FER-000123` (prefijo `app.catalogo.prefijo-sku`, variable `PREFIJO_SKU`) si no se captura |
+| `precio_menudeo`, `precio_mayoreo` | `NUMERIC(14,2)`, **con IVA** (D-23). Mayoreo opcional; la regla de cuándo aplica llega con el POS |
+| `costo` | Sin IVA. Solo se ve y se edita con `COSTO_VER` |
+| `clave_sat` | `c_ClaveProdServ`; `01010101` si no se captura. La unidad trae su `c_ClaveUnidad` |
+| `texto_busqueda` | sku + nombre + marca + códigos, normalizado en Java (`TextoBusqueda`). **Si cambian las reglas de normalización hay que recalcularlo** |
+| `legacy_odoo_id` | Único cuando no es nulo |
 
 ## Modelo objetivo (núcleo de la Fase 1–2)
 
@@ -100,5 +114,5 @@ Problema reportado en Odoo (caso 6): folios duplicados entre terminales.
 
 ## Búsqueda
 
-- `pg_trgm` (ya instalado en V1) con índices GIN sobre nombre, SKU y códigos.
+- `pg_trgm` con índice GIN sobre `producto.texto_busqueda` (ver D-25 y `BusquedaProductos`).
 - **Vistas materializadas** para dashboards, refrescadas cada pocos minutos.

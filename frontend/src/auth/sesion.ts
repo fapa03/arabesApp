@@ -8,6 +8,7 @@ export type Permiso =
   | 'CAJA_CORTE'
   | 'SISTEMA_ADMINISTRAR'
   | 'CATALOGO_ADMINISTRAR'
+  | 'COSTO_VER'
   | 'DASHBOARD_TODO'
   | 'DASHBOARD_SUCURSAL'
   | (string & {})

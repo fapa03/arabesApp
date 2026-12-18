@@ -17,7 +17,7 @@ Después de la Fase 1, Odoo queda solo para las facturas de clientes a crédito 
 | Sprint | Fechas | Entregable | Estado |
 |---|---|---|---|
 | **S0** | Dic 2026 (durante Fase 0) | Repo, CI/CD, AWS, autenticación y roles, base de diseño, **prototipo Figma validado por vendedores** | 🟡 En curso |
-| **S1** | 4 – 15 ene 2027 | Catálogo: productos, unidades, códigos, precios e imágenes. Primera importación desde Odoo. Búsqueda | ⬜ |
+| **S1** | 4 – 15 ene 2027 | Catálogo: productos, unidades, códigos, precios e imágenes. Primera importación desde Odoo. Búsqueda | 🟡 Adelantado (dic 2026) |
 | **S2** | 18 – 29 ene | Inventario: ubicaciones, existencias, movimientos, ajustes, búsqueda por ubicación e impresión | ⬜ |
 | **S3** | 1 – 12 feb | POS de mostrador + pantalla del cliente + folios únicos | ⬜ |
 | **S4** | 15 – 26 feb | Caja: cobros, pago mixto, ticket, cancelaciones con regreso y corte de caja. **🎯 Demo funcional** | ⬜ |
@@ -40,6 +40,12 @@ Ver la lista de pendientes en [01 Estado actual](01-estado-actual.md#pendiente-d
 - Pantalla de admin: alta, edición, búsqueda con TanStack Table.
 - Primer script de importación desde Odoo (`migracion/`), aunque sea con un export de prueba.
 - Permisos: `PRODUCTO_CONSULTAR`, `CATALOGO_ADMINISTRAR`, `COSTO_VER`.
+
+**Avance (17 dic 2026, rama `feat/catalogo`):** ✅ producto, categoría, unidad con clave SAT, códigos de barras
+múltiples, precios menudeo/mayoreo, costo protegido, clave SAT, SKU `FER-000123`, búsqueda difusa, pantalla de admin
+(tabla simple, sin TanStack Table todavía) y consulta de precios en `/mostrador`.
+⬜ Falta: presentaciones con factor de conversión (caja de 100 → pieza), código por proveedor (va con S5),
+imágenes, importación desde Odoo, desactivar/renombrar categorías.
 
 #### S2 — Inventario
 - Ubicaciones jerárquicas `Sucursal > Almacén > Zona > Ubicación` (`C-2`, `E-3`, `PATIO-ARENA`).
