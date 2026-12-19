@@ -10,6 +10,8 @@ import java.util.UUID;
 public interface Bitacora {
 
     /**
+     * Queda registrado aunque la operación en curso falle: para intentos y accesos.
+     *
      * @param accion     código corto, ej. {@code LOGIN}, {@code NOTA_CANCELADA}
      * @param usuarioId  quién (null si no hay sesión, ej. login fallido)
      * @param entidad    tipo de registro afectado, ej. {@code nota} (opcional)
@@ -17,4 +19,7 @@ public interface Bitacora {
      * @param detalleJson JSON con el antes/después u otros datos (opcional)
      */
     void registrar(String accion, UUID usuarioId, String entidad, UUID entidadId, String detalleJson);
+
+    /** Igual, pero dentro de la transacción en curso: si el cambio se revierte, su registro también. */
+    void registrarCambio(String accion, UUID usuarioId, String entidad, UUID entidadId, String detalleJson);
 }

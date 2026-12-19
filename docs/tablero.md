@@ -4,7 +4,7 @@ kanban-plugin: board
 
 ## Por hacer
 
-- [ ] **S1** Importador de Odoo (`migracion/`): corrida de prueba con reporte, luego carga local
+- [ ] **S1** Cargar el catálogo de Odoo en la base local, con el reporte ya revisado
 - [ ] **S1** Imágenes de producto
 - [ ] **S1** TanStack Table en el catálogo
 - [ ] **S3** Registro básico de clientes (datos fiscales y contacto): el roadmap no le asigna sprint; debe estar listo para el POS si se confirma la casilla de exentos
@@ -24,7 +24,8 @@ kanban-plugin: board
 - [ ] **Cliente** Validar con su contador las claves SAT de unidad antes de timbrar
 - [ ] **Cliente** Si una venta es de mayoreo y con factura, ¿el sobreprecio también aplica? ¿Hay clientes a los que nunca se les sube? Propuesta (D-32): sí aplica, sobre el precio de mayoreo (bloquea S3)
 - [ ] **Cliente** ¿Cómo deciden hoy el mayoreo? (se dejó configurable por producto)
-- [ ] **Antonio** Volver a exportar productos de Odoo (mismos campos) a una carpeta fuera del repo, para el importador
+- [ ] **Antonio** Revisar el reporte de la simulación (`productos.csv`): inactivos, duplicados y proveedores repetidos
+- [ ] **Cliente** El sobreprecio al facturar medido en Odoo es 16 % (el IVA): ¿es así para todo o solo para los materiales? Revisarlo con su contador
 - [ ] **Cobalion** Cuenta en Facturapi (sandbox) y cuenta AWS + AWS Activate
 
 ## Hecho
@@ -36,7 +37,8 @@ kanban-plugin: board
 - [x] ADR-028 aceptada (Facturado = etiqueta +%, mayoreo por producto)
 - [x] **S1** V5: códigos con tipo, unidades Par/Bolsa/Hora/Servicio, presentaciones
 - [x] **S1** V6: mayoreo por producto (cantidad mínima) + etiquetas con regla +% al facturar (PR #7)
-- [x] **S1** V7: proveedores por producto (código, unidad de compra y último costo)
+- [x] **S1** V7: proveedores por producto (código, unidad de compra y último costo) (PR #8)
+- [x] **S1** Importador de Odoo con simulación y reporte
 
 %% kanban:settings
 ```

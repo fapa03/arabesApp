@@ -22,17 +22,29 @@ class BitacoraJpa implements Bitacora {
     static final String HEADER_TERMINAL = "X-Terminal";
 
     private final EntityManager em;
-    private final TransactionTemplate tx;
+    private final TransactionTemplate aparte;
+    private final TransactionTemplate enCurso;
 
     BitacoraJpa(EntityManager em, PlatformTransactionManager txManager) {
         this.em = em;
         // Transacción propia: el registro queda aunque la operación que se audita falle.
-        this.tx = new TransactionTemplate(txManager);
-        this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.aparte = new TransactionTemplate(txManager);
+        this.enCurso = new TransactionTemplate(txManager);
+        this.aparte.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     @Override
     public void registrar(String accion, UUID usuarioId, String entidad, UUID entidadId, String detalleJson) {
+        guardar(aparte, accion, usuarioId, entidad, entidadId, detalleJson);
+    }
+
+    @Override
+    public void registrarCambio(String accion, UUID usuarioId, String entidad, UUID entidadId, String detalleJson) {
+        guardar(enCurso, accion, usuarioId, entidad, entidadId, detalleJson);
+    }
+
+    private void guardar(TransactionTemplate tx, String accion, UUID usuarioId, String entidad, UUID entidadId,
+            String detalleJson) {
         HttpServletRequest request = requestActual();
         String terminal = request != null ? request.getHeader(HEADER_TERMINAL) : null;
         String ip = request != null ? request.getRemoteAddr() : null;

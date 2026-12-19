@@ -8,6 +8,8 @@ interface ProductoRepository extends JpaRepository<Producto, UUID> {
 
     boolean existsBySkuIgnoreCase(String sku);
 
+    boolean existsByLegacyOdooId(Integer legacyOdooId);
+
     @Query(value = "SELECT nextval('producto_sku_seq')", nativeQuery = true)
     long siguienteConsecutivoSku();
 

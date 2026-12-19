@@ -10,7 +10,6 @@
   ├─ backend/     Spring Boot
   ├─ frontend/    React + Vite
   ├─ infra/       docker-compose; después Caddyfile, scripts, Terraform
-  ├─ migracion/   (por crear) ETL desde Odoo
   ├─ docs/        esta documentación
   └─ .github/     CI
   ```
