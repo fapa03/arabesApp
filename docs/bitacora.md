@@ -11,6 +11,23 @@ Una entrada por sesión de trabajo, **la más reciente arriba**. Formato:
 
 ---
 
+## 2026-12-18 (noche, 3) · laptop de trabajo · Antonio + Claude Code
+
+**Hecho:**
+- Merge del PR #8 (V7). Antonio volvió a exportar los productos de Odoo (fuera del repo).
+- **Importador de Odoo** en `feat/importador-odoo`: simula, deja un reporte editable y carga todo o nada. Reglas en
+  [08](08-migracion-odoo.md#importador-del-catálogo) y D-34.
+- Simulación y carga completa probadas con el export real en un Postgres desechable: unos 2,500 productos en 30 s.
+- Hallazgos: el sobreprecio "FACTURADO" es 16 % (el IVA); un código de barras capturado como precio; 5 duplicados con el mismo
+  código de barras, con y sin el cero inicial.
+- Corregido: la bitácora del catálogo se guardaba aunque el cambio se revirtiera.
+
+**Quedó pendiente:** merge del PR. Antonio revisa el reporte; la base local todavía tiene solo los productos de ejemplo.
+
+**Siguiente sesión:** cargar el catálogo real en la base local y revisarlo en el mostrador.
+
+---
+
 ## 2026-12-18 (noche, 2) · laptop de trabajo · Antonio + Claude Code
 
 **Hecho:**

@@ -6,8 +6,8 @@
 
 **S1 (catálogo) básico ya está en `main`** y se puede demostrar. De la
 [ADR-028](decisiones/ADR-028-modelo-productos-inventario-precios.md) ya están la V5 (códigos con tipo, unidades nuevas
-y presentaciones) y la V6 (mayoreo por producto y etiquetas con sobreprecio al facturar); la **V7** (proveedores por
-producto) está en PR y sigue el importador. Pendientes en el [Tablero](tablero.md).
+y presentaciones), la V6 (mayoreo por producto y etiquetas con sobreprecio al facturar) y la V7 (proveedores por
+producto). El **importador de Odoo** está en PR, con la simulación del export real hecha; falta revisarla y cargar. Pendientes en el [Tablero](tablero.md).
 
 ## Dónde está cada cosa
 
@@ -24,9 +24,9 @@ producto) está en PR y sigue el importador. Pendientes en el [Tablero](tablero.
 
 | PR | Rama | Qué trae |
 |---|---|---|
-| (nuevo) | `feat/catalogo-v7` | V7 de la ADR-028: proveedores, con su código, unidad de compra y último costo por producto |
+| (nuevo) | `feat/importador-odoo` | Importador del catálogo de Odoo: simulación, reporte y carga |
 
-Integrados: #1 (CI), #2 (documentación), #3 (catálogo S1), #4 (bóveda de Obsidian), #5 (ADR-028 aceptada), #6 (V5 del catálogo), #7 (V6). CI de `main` en verde.
+Integrados: #1 (CI), #2 (documentación), #3 (catálogo S1), #4 (bóveda de Obsidian), #5 (ADR-028 aceptada), #6 (V5 del catálogo), #7 (V6), #8 (V7). CI de `main` en verde.
 
 ## Qué está construido (Sprint S0)
 
@@ -46,7 +46,7 @@ Integrados: #1 (CI), #2 (documentación), #3 (catálogo S1), #4 (bóveda de Obsi
 | **Catálogo (S1)** | ✅ parcial | `/api/productos` (búsqueda, detalle, alta, edición con versión), `/api/categorias`, `/api/unidades`. Ver detalle abajo |
 | OpenAPI / Swagger UI | ✅ | `/swagger-ui.html` (deshabilitado en perfil `prod`) |
 | Outbox de eventos (Modulith JDBC) | ✅ | Tabla `event_publication` creada al arrancar. Aún no se publica ningún evento |
-| Pruebas | ✅ | 32 pruebas: contexto, modularidad, 4 de autenticación, 23 de catálogo y las migraciones V5 y V7 con datos (Postgres real con Testcontainers) |
+| Pruebas | ✅ | 37 pruebas: contexto, modularidad, 4 de autenticación, 23 de catálogo, 5 del importador y las migraciones V5 y V7 con datos (Postgres real con Testcontainers) |
 
 ### Frontend (`frontend/`)
 | Pieza | Estado | Detalle |
@@ -98,5 +98,5 @@ Viven en el [Tablero](tablero.md) (por hacer / esperando a alguien / hecho) para
 
 ## Siguiente paso inmediato
 
-1. Merge del PR de V7.
-2. Importador de Odoo (`migracion/`): corrida de prueba con reporte y carga en la base local. Necesita un export nuevo (el anterior se borró).
+1. Merge del PR del importador.
+2. Revisar el reporte de la simulación y cargar el catálogo en la base local ([08](08-migracion-odoo.md#importador-del-catálogo)).

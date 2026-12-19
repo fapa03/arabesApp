@@ -74,7 +74,7 @@ class EtiquetaService {
         detalle.put("porcentajeFactura",
                 cambio(antes == null ? null : antes.porcentajeFactura(), despues.porcentajeFactura()));
         detalle.put("activa", cambio(antes == null ? null : antes.activa(), despues.activa()));
-        bitacora.registrar(accion, UsuarioAutenticado.actual().map(UsuarioAutenticado::getId).orElse(null), "etiqueta",
+        bitacora.registrarCambio(accion, UsuarioAutenticado.actual().map(UsuarioAutenticado::getId).orElse(null), "etiqueta",
                 despues.id(), json.writeValueAsString(detalle));
     }
 

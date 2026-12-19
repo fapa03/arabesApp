@@ -92,6 +92,16 @@ class CatalogoService {
 
     @Transactional
     ProductoDetalle crear(ProductoRequest req, boolean conCosto) {
+        return ProductoDetalle.de(crear(req, conCosto, null), conCosto);
+    }
+
+    /** Alta desde {@link ImportadorOdoo}: igual que en pantalla, más el id que tenía en Odoo. */
+    @Transactional
+    void importar(ProductoRequest req, int legacyOdooId) {
+        crear(req, true, legacyOdooId);
+    }
+
+    private Producto crear(ProductoRequest req, boolean conCosto, Integer legacyOdooId) {
         String sku = req.sku() == null || req.sku().isBlank() ? nuevoSku() : req.sku().strip().toUpperCase(Locale.ROOT);
         if (productos.existsBySkuIgnoreCase(sku)) {
             throw conflicto("Ya existe un producto con el SKU " + sku);
@@ -99,13 +109,14 @@ class CatalogoService {
         Producto p = new Producto(sku, req.nombre(), unidad(req.unidadId()), req.claveSat(), req.precioMenudeo());
         validarCodigos(req, null);
         aplicar(p, req, conCosto);
+        p.vincularOdoo(legacyOdooId);
         productos.save(p);
-        bitacora.registrar("PRODUCTO_CREADO", usuarioActual(), "producto", p.getId(),
+        bitacora.registrarCambio("PRODUCTO_CREADO", usuarioActual(), "producto", p.getId(),
                 "{\"sku\":\"%s\",\"precioMenudeo\":\"%s\"}".formatted(sku, p.getPrecioMenudeo()));
         registrarPreciosDePresentaciones(p, Map.of());
         registrarEtiquetas(p, Set.of());
         registrarProveedores(p, Map.of());
-        return ProductoDetalle.de(p, conCosto);
+        return p;
     }
 
     @Transactional
@@ -126,7 +137,7 @@ class CatalogoService {
         productos.flush();
         if (!mismoMonto(menudeoAntes, p.getPrecioMenudeo()) || !mismoMonto(mayoreoAntes, p.getPrecioMayoreo())
                 || !mismoMonto(desdeAntes, p.getMayoreoDesde())) {
-            bitacora.registrar("PRECIO_CAMBIADO", usuarioActual(), "producto", p.getId(),
+            bitacora.registrarCambio("PRECIO_CAMBIADO", usuarioActual(), "producto", p.getId(),
                     "{\"sku\":\"%s\",\"menudeo\":[\"%s\",\"%s\"],\"mayoreo\":[\"%s\",\"%s\"],\"mayoreoDesde\":[\"%s\",\"%s\"]}".formatted(
                             p.getSku(), menudeoAntes, p.getPrecioMenudeo(), mayoreoAntes, p.getPrecioMayoreo(),
                             desdeAntes, p.getMayoreoDesde()));
@@ -260,7 +271,7 @@ class CatalogoService {
     private void registrarEtiquetas(Producto p, Set<Etiqueta> antes) {
         Set<Etiqueta> despues = p.getEtiquetas();
         if (!antes.equals(despues)) {
-            bitacora.registrar("ETIQUETAS_DE_PRODUCTO_CAMBIADAS", usuarioActual(), "producto", p.getId(),
+            bitacora.registrarCambio("ETIQUETAS_DE_PRODUCTO_CAMBIADAS", usuarioActual(), "producto", p.getId(),
                     "{\"sku\":\"%s\",\"antes\":[%s],\"despues\":[%s]}".formatted(p.getSku(), ids(antes), ids(despues)));
         }
     }
@@ -301,7 +312,7 @@ class CatalogoService {
             BigDecimal precioViejo = viejo == null ? null : viejo.precio();
             BigDecimal precioNuevo = nuevo == null ? null : nuevo.precio();
             if (!mismoMonto(precioViejo, precioNuevo)) {
-                bitacora.registrar("PRECIO_CAMBIADO", usuarioActual(), "producto", p.getId(),
+                bitacora.registrarCambio("PRECIO_CAMBIADO", usuarioActual(), "producto", p.getId(),
                         "{\"sku\":\"%s\",\"presentacion\":\"%s\",\"precio\":[\"%s\",\"%s\"]}".formatted(p.getSku(),
                                 (nuevo == null ? viejo : nuevo).nombre(), precioViejo, precioNuevo));
             }
@@ -330,7 +341,7 @@ class CatalogoService {
                 detalle.put("sku", p.getSku());
                 detalle.put("proveedorId", id);
                 detalle.put("cambio", Arrays.asList(antes.get(id), despues.get(id)));
-                bitacora.registrar("PROVEEDOR_DE_PRODUCTO_CAMBIADO", usuarioActual(), "producto", p.getId(),
+                bitacora.registrarCambio("PROVEEDOR_DE_PRODUCTO_CAMBIADO", usuarioActual(), "producto", p.getId(),
                         json.writeValueAsString(detalle));
             }
         }

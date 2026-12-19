@@ -89,7 +89,7 @@ class ProveedorService {
         detalle.put("nombre", Arrays.asList(antes == null ? null : antes.nombre(), despues.nombre()));
         detalle.put("rfc", Arrays.asList(antes == null ? null : antes.rfc(), despues.rfc()));
         detalle.put("activo", Arrays.asList(antes == null ? null : antes.activo(), despues.activo()));
-        bitacora.registrar(accion, UsuarioAutenticado.actual().map(UsuarioAutenticado::getId).orElse(null),
+        bitacora.registrarCambio(accion, UsuarioAutenticado.actual().map(UsuarioAutenticado::getId).orElse(null),
                 "proveedor", despues.id(), json.writeValueAsString(detalle));
     }
 }
